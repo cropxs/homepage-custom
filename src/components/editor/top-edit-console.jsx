@@ -179,7 +179,7 @@ export default function TopEditConsole() {
   const cardOpacityPct = Math.round((appearanceDraft.card_opacity ?? 0.65) * 100);
   const bgBlurPx = Math.round(appearanceDraft.bg_blur ?? 16);
   const bgOverlayPct = Math.round((appearanceDraft.bg_overlay ?? 0.2) * 100);
-  const datetimeOffsetPx = Math.round(appearanceDraft.datetime_offset ?? 60);
+  const datetimeGapPx = Math.round(appearanceDraft.datetime_gap ?? 48);
 
   return (
     <section
@@ -368,30 +368,28 @@ export default function TopEditConsole() {
 
           <div className="sm:col-span-2">
             <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-datetime-offset">日期左右位置</label>
+              <label htmlFor="slider-datetime-gap">日期与搜索框间距</label>
               <div className="flex items-center gap-2">
-                <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">
-                  {datetimeOffsetPx > 0 ? `+${datetimeOffsetPx}` : datetimeOffsetPx}px
-                </span>
-                {datetimeOffsetPx !== 0 && (
+                <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{datetimeGapPx}px</span>
+                {datetimeGapPx !== 48 && (
                   <button
                     type="button"
-                    onClick={() => updateAppearanceDraft({ datetime_offset: 0 })}
+                    onClick={() => updateAppearanceDraft({ datetime_gap: 48 })}
                     className="text-[10px] px-1.5 py-0.5 rounded bg-theme-200/70 hover:bg-theme-300/70 dark:bg-theme-700/70 dark:hover:bg-theme-600/70 text-theme-600 dark:text-theme-300 cursor-pointer"
                   >
-                    居中
+                    默认
                   </button>
                 )}
               </div>
             </div>
             <input
-              id="slider-datetime-offset"
+              id="slider-datetime-gap"
               type="range"
-              min="-200"
-              max="200"
+              min="0"
+              max="300"
               step="1"
-              value={datetimeOffsetPx}
-              onChange={(e) => updateAppearanceDraft({ datetime_offset: Number(e.target.value) })}
+              value={datetimeGapPx}
+              onChange={(e) => updateAppearanceDraft({ datetime_gap: Number(e.target.value) })}
               className="w-full accent-sky-600 cursor-pointer h-1.5"
             />
           </div>

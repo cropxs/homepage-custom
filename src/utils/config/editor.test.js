@@ -436,7 +436,7 @@ describe("utils/config/editor", () => {
           card_opacity: 0.78,
           bg_blur: 24,
           bg_overlay: 0.35,
-          datetime_offset: 85,
+          datetime_gap: 85,
         },
         baseOptions(),
       );
@@ -452,7 +452,7 @@ describe("utils/config/editor", () => {
         card_opacity: 0.78,
         bg_blur: 24,
         bg_overlay: 0.35,
-        datetime_offset: 85,
+        datetime_gap: 85,
       });
 
       const editable = await getEditableSettings({ confDir: tmpDir });

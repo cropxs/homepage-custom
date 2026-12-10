@@ -27,7 +27,7 @@ export const DEFAULT_CUSTOM_APPEARANCE = {
   card_opacity: 0.65,
   bg_blur: 16,
   bg_overlay: 0.2,
-  datetime_offset: 60,
+  datetime_gap: 48,
 };
 
 const BOOKMARK_FIELDS = ["icon", "abbr", "href", "description", "target"];
@@ -1526,10 +1526,10 @@ export async function getEditableSettings(options = {}) {
       getMapScalarString(customMap, "bg_overlay") !== ""
         ? Number(getMapScalarString(customMap, "bg_overlay"))
         : DEFAULT_CUSTOM_APPEARANCE.bg_overlay,
-    datetime_offset:
-      getMapScalarString(customMap, "datetime_offset") !== ""
-        ? Number(getMapScalarString(customMap, "datetime_offset"))
-        : DEFAULT_CUSTOM_APPEARANCE.datetime_offset,
+    datetime_gap:
+      getMapScalarString(customMap, "datetime_gap") !== ""
+        ? Number(getMapScalarString(customMap, "datetime_gap"))
+        : DEFAULT_CUSTOM_APPEARANCE.datetime_gap,
   };
 
   return {
@@ -1586,9 +1586,9 @@ function validateCustomAppearancePayload(input) {
     throw new EditorError("遮罩度必须在 0% 到 80% 之间", 400);
   }
 
-  const datetimeOffset = Number(input.datetime_offset ?? DEFAULT_CUSTOM_APPEARANCE.datetime_offset);
-  if (!Number.isFinite(datetimeOffset) || datetimeOffset < -200 || datetimeOffset > 200) {
-    throw new EditorError("日期左右偏移必须在 -200 到 200px 之间", 400);
+  const datetimeGap = Number(input.datetime_gap ?? DEFAULT_CUSTOM_APPEARANCE.datetime_gap);
+  if (!Number.isFinite(datetimeGap) || datetimeGap < 0 || datetimeGap > 300) {
+    throw new EditorError("日期与搜索框间距必须在 0 到 300px 之间", 400);
   }
 
   return {
@@ -1598,7 +1598,7 @@ function validateCustomAppearancePayload(input) {
     card_opacity: Math.round(cardOpacity * 100) / 100,
     bg_blur: Math.round(bgBlur),
     bg_overlay: Math.round(bgOverlay * 100) / 100,
-    datetime_offset: Math.round(datetimeOffset),
+    datetime_gap: Math.round(datetimeGap),
   };
 }
 
@@ -1628,7 +1628,8 @@ export async function updateCustomAppearance(payload, options = {}) {
       setOrDeleteScalar(doc, customMap, "card_opacity", data.card_opacity);
       setOrDeleteScalar(doc, customMap, "bg_blur", data.bg_blur);
       setOrDeleteScalar(doc, customMap, "bg_overlay", data.bg_overlay);
-      setOrDeleteScalar(doc, customMap, "datetime_offset", data.datetime_offset);
+      setOrDeleteScalar(doc, customMap, "datetime_gap", data.datetime_gap);
+      setOrDeleteScalar(doc, customMap, "datetime_offset", null);
 
       return data;
     },

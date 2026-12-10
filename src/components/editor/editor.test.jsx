@@ -185,13 +185,13 @@ describe("Web Editor UI", () => {
     fireEvent.change(screen.getByLabelText("卡片透明度"), { target: { value: "80" } });
     fireEvent.change(screen.getByLabelText("毛玻璃模糊度"), { target: { value: "24" } });
     fireEvent.change(screen.getByLabelText("壁纸遮罩度"), { target: { value: "35" } });
-    fireEvent.change(screen.getByLabelText("日期左右位置"), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText("日期与搜索框间距"), { target: { value: "90" } });
 
     expect(document.documentElement.style.getPropertyValue("--header-opacity")).toBe("0.4");
     expect(document.documentElement.style.getPropertyValue("--card-opacity")).toBe("0.8");
     expect(document.documentElement.style.getPropertyValue("--bg-blur")).toBe("24px");
     expect(document.documentElement.style.getPropertyValue("--bg-overlay")).toBe("0.35");
-    expect(document.documentElement.style.getPropertyValue("--datetime-offset")).toBe("90px");
+    expect(document.documentElement.style.getPropertyValue("--datetime-search-gap")).toBe("90px");
 
     // Save appearance
     fireEvent.click(screen.getByRole("button", { name: /保存修改/ }));
@@ -209,7 +209,7 @@ describe("Web Editor UI", () => {
       card_opacity: 0.8,
       bg_blur: 24,
       bg_overlay: 0.35,
-      datetime_offset: 90,
+      datetime_gap: 90,
     });
 
     vi.unstubAllGlobals();

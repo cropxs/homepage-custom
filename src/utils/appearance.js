@@ -5,7 +5,7 @@ export const DEFAULT_APPEARANCE = {
   card_opacity: 0.65,
   bg_blur: 16,
   bg_overlay: 0.2,
-  datetime_offset: 60,
+  datetime_gap: 48,
 };
 
 export const TOP_BAR_PRESETS = [
@@ -42,7 +42,7 @@ export function normalizeAppearance(raw) {
     card_opacity: Math.round(clamp(raw.card_opacity, 0, 1, DEFAULT_APPEARANCE.card_opacity) * 100) / 100,
     bg_blur: Math.round(clamp(raw.bg_blur, 0, 32, DEFAULT_APPEARANCE.bg_blur)),
     bg_overlay: Math.round(clamp(raw.bg_overlay, 0, 0.8, DEFAULT_APPEARANCE.bg_overlay) * 100) / 100,
-    datetime_offset: Math.round(clamp(raw.datetime_offset, -200, 200, DEFAULT_APPEARANCE.datetime_offset)),
+    datetime_gap: Math.round(clamp(raw.datetime_gap, 0, 300, DEFAULT_APPEARANCE.datetime_gap)),
   };
 }
 
@@ -58,7 +58,7 @@ export function applyAppearanceToDocument(appearance, active = true) {
     html.style.removeProperty("--card-opacity");
     html.style.removeProperty("--bg-blur");
     html.style.removeProperty("--bg-overlay");
-    html.style.removeProperty("--datetime-offset");
+    html.style.removeProperty("--datetime-search-gap");
     return;
   }
 
@@ -70,5 +70,5 @@ export function applyAppearanceToDocument(appearance, active = true) {
   html.style.setProperty("--card-opacity", String(normalized.card_opacity));
   html.style.setProperty("--bg-blur", `${normalized.bg_blur}px`);
   html.style.setProperty("--bg-overlay", String(normalized.bg_overlay));
-  html.style.setProperty("--datetime-offset", `${normalized.datetime_offset}px`);
+  html.style.setProperty("--datetime-search-gap", `${normalized.datetime_gap}px`);
 }
