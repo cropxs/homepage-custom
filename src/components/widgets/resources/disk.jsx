@@ -21,6 +21,7 @@ export default function Disk({ options, expanded, diskUnits, refresh = 1500 }) {
     return (
       <Resource
         icon={FiHardDrive}
+        resourceType="disk"
         value="-"
         label={t("resources.free")}
         expandedValue="-"
@@ -37,6 +38,7 @@ export default function Disk({ options, expanded, diskUnits, refresh = 1500 }) {
   return (
     <Resource
       icon={FiHardDrive}
+      resourceType="disk"
       value={t(diskUnitsName, { value: data.drive.available })}
       label={t("resources.free")}
       expandedValue={t(diskUnitsName, { value: data.drive.size })}

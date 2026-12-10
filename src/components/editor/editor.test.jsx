@@ -172,13 +172,15 @@ describe("Web Editor UI", () => {
     // Dashed service placeholder card is rendered
     expect(screen.getByRole("button", { name: "在 Apps 中新增服务" })).toBeInTheDocument();
 
-    // Switch Top Bar style & Card Theme presets
+    // Switch Top Bar style, Card Theme & Resource Monitor style presets
     fireEvent.click(screen.getByRole("radio", { name: /极简时钟/ }));
     fireEvent.click(screen.getByRole("radio", { name: /深色磨砂/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /环形仪表/ }));
 
     expect(document.documentElement.dataset.appearanceActive).toBe("true");
     expect(document.documentElement.dataset.topBarStyle).toBe("clock");
     expect(document.documentElement.dataset.cardTheme).toBe("dark");
+    expect(document.documentElement.dataset.resourceStyle).toBe("ring");
 
     // Adjust sliders -> immediate :root CSS variable updates
     fireEvent.change(screen.getByLabelText("顶栏透明度"), { target: { value: "40" } });
@@ -193,6 +195,14 @@ describe("Web Editor UI", () => {
     expect(document.documentElement.style.getPropertyValue("--bg-overlay")).toBe("0.35");
     expect(document.documentElement.style.getPropertyValue("--datetime-search-gap")).toBe("90px");
 
+    // Switch to dynamic bubbles tab and adjust bubble controls
+    fireEvent.click(screen.getByRole("button", { name: "动态泡泡背景" }));
+    fireEvent.click(screen.getByRole("radio", { name: "极光青蓝" }));
+    fireEvent.change(screen.getByLabelText("泡泡数量"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("漂浮速度"), { target: { value: "0.8" } });
+    fireEvent.change(screen.getByLabelText("最大尺寸"), { target: { value: "95" } });
+    fireEvent.change(screen.getByLabelText("光斑亮度"), { target: { value: "65" } });
+
     // Save appearance
     fireEvent.click(screen.getByRole("button", { name: /保存修改/ }));
 
@@ -205,11 +215,18 @@ describe("Web Editor UI", () => {
     expect(JSON.parse(appearanceCall[1].body)).toEqual({
       top_bar_style: "clock",
       card_theme: "dark",
+      resource_style: "ring",
       header_opacity: 0.4,
       card_opacity: 0.8,
       bg_blur: 24,
       bg_overlay: 0.35,
       datetime_gap: 90,
+      bubble_enabled: true,
+      bubble_count: 30,
+      bubble_speed: 0.8,
+      bubble_size: 95,
+      bubble_opacity: 0.65,
+      bubble_palette: "aurora",
     });
 
     vi.unstubAllGlobals();

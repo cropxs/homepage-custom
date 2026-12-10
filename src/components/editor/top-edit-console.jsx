@@ -1,8 +1,13 @@
 import classNames from "classnames";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { EditorContext } from "utils/contexts/editor";
 
-import { CARD_THEME_PRESETS, TOP_BAR_PRESETS } from "utils/appearance";
+import {
+  BUBBLE_PALETTE_PRESETS,
+  CARD_THEME_PRESETS,
+  RESOURCE_STYLE_PRESETS,
+  TOP_BAR_PRESETS,
+} from "utils/appearance";
 
 const svgBase = {
   viewBox: "0 0 24 24",
@@ -100,6 +105,38 @@ function MonoIcon({ name, className = "w-3.5 h-3.5 shrink-0" }) {
           <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" />
         </svg>
       );
+    case "default":
+      return (
+        <svg {...svgBase} className={className}>
+          <rect x="4" y="6" width="16" height="4" rx="1" />
+          <line x1="4" y1="15" x2="20" y2="15" />
+          <line x1="4" y1="19" x2="14" y2="19" />
+        </svg>
+      );
+    case "capsule":
+      return (
+        <svg {...svgBase} className={className}>
+          <rect x="3" y="6" width="18" height="12" rx="6" />
+          <circle cx="9" cy="12" r="2.2" />
+          <line x1="13.5" y1="10.5" x2="17.5" y2="10.5" />
+          <line x1="13.5" y1="13.5" x2="16.5" y2="13.5" />
+        </svg>
+      );
+    case "ring":
+      return (
+        <svg {...svgBase} className={className}>
+          <circle cx="12" cy="12" r="8.5" strokeOpacity="0.3" />
+          <path d="M12 3.5a8.5 8.5 0 1 1-6.5 14" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "neon":
+      return (
+        <svg {...svgBase} className={className}>
+          <rect x="3" y="5" width="18" height="14" rx="2.5" />
+          <polyline points="7 14 10 10 13 13 17 9" />
+        </svg>
+      );
     case "plus":
       return (
         <svg {...svgBase} className={className}>
@@ -170,6 +207,7 @@ export default function TopEditConsole() {
     openAddBookmark,
     openAddService,
   } = useContext(EditorContext);
+  const [sliderTab, setSliderTab] = useState("appearance");
 
   if (!enabled || !editMode) {
     return null;
@@ -180,6 +218,12 @@ export default function TopEditConsole() {
   const bgBlurPx = Math.round(appearanceDraft.bg_blur ?? 16);
   const bgOverlayPct = Math.round((appearanceDraft.bg_overlay ?? 0.2) * 100);
   const datetimeGapPx = Math.round(appearanceDraft.datetime_gap ?? 48);
+  const bubbleEnabled = appearanceDraft.bubble_enabled !== false;
+  const bubbleCount = Math.round(appearanceDraft.bubble_count ?? 50);
+  const bubbleSpeed = Number(appearanceDraft.bubble_speed ?? 0.3);
+  const bubbleSize = Math.round(appearanceDraft.bubble_size ?? 75);
+  const bubbleOpacityPct = Math.round((appearanceDraft.bubble_opacity ?? 0.5) * 100);
+  const bubblePalette = appearanceDraft.bubble_palette || "pastel";
 
   return (
     <section
@@ -294,105 +338,277 @@ export default function TopEditConsole() {
               })}
             </div>
           </div>
+
+          <div>
+            <div className="text-[11px] font-semibold text-theme-600 dark:text-theme-300 mb-1.5">资源监控风格</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="资源监控风格选择">
+              {RESOURCE_STYLE_PRESETS.map((preset) => {
+                const selected = (appearanceDraft.resource_style || "default") === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => updateAppearanceDraft({ resource_style: preset.id })}
+                    className={classNames(
+                      "inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer truncate",
+                      selected
+                        ? "border-sky-500 bg-sky-600 text-white shadow-xs"
+                        : "border-theme-200 dark:border-theme-700 bg-white/80 dark:bg-theme-900/60 text-theme-700 dark:text-theme-200 hover:border-sky-400",
+                    )}
+                  >
+                    <MonoIcon name={preset.id} className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                    <span className="truncate">{preset.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Right Bento Tile: Opacity, Blur & Overlay Real-time Sliders */}
-        <div className="rounded-xl border border-theme-200/80 dark:border-theme-700/80 bg-white/65 dark:bg-theme-800/55 p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-header-opacity">顶栏透明度</label>
-              <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{headerOpacityPct}%</span>
-            </div>
-            <input
-              id="slider-header-opacity"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value={headerOpacityPct}
-              onChange={(e) => updateAppearanceDraft({ header_opacity: Number(e.target.value) / 100 })}
-              className="w-full accent-sky-600 cursor-pointer h-1.5"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-card-opacity">卡片透明度</label>
-              <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{cardOpacityPct}%</span>
-            </div>
-            <input
-              id="slider-card-opacity"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value={cardOpacityPct}
-              onChange={(e) => updateAppearanceDraft({ card_opacity: Number(e.target.value) / 100 })}
-              className="w-full accent-sky-600 cursor-pointer h-1.5"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-bg-blur">毛玻璃模糊度</label>
-              <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bgBlurPx}px</span>
-            </div>
-            <input
-              id="slider-bg-blur"
-              type="range"
-              min="0"
-              max="32"
-              step="1"
-              value={bgBlurPx}
-              onChange={(e) => updateAppearanceDraft({ bg_blur: Number(e.target.value) })}
-              className="w-full accent-sky-600 cursor-pointer h-1.5"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-bg-overlay">壁纸遮罩度</label>
-              <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bgOverlayPct}%</span>
-            </div>
-            <input
-              id="slider-bg-overlay"
-              type="range"
-              min="0"
-              max="80"
-              step="1"
-              value={bgOverlayPct}
-              onChange={(e) => updateAppearanceDraft({ bg_overlay: Number(e.target.value) / 100 })}
-              className="w-full accent-sky-600 cursor-pointer h-1.5"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
-              <label htmlFor="slider-datetime-gap">日期与搜索框间距</label>
-              <div className="flex items-center gap-2">
-                <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{datetimeGapPx}px</span>
-                {datetimeGapPx !== 48 && (
-                  <button
-                    type="button"
-                    onClick={() => updateAppearanceDraft({ datetime_gap: 48 })}
-                    className="text-[10px] px-1.5 py-0.5 rounded bg-theme-200/70 hover:bg-theme-300/70 dark:bg-theme-700/70 dark:hover:bg-theme-600/70 text-theme-600 dark:text-theme-300 cursor-pointer"
-                  >
-                    默认
-                  </button>
+        {/* Right Bento Tile: Tabbed Real-time Controls (Appearance & Layout / Dynamic Bubbles) */}
+        <div className="rounded-xl border border-theme-200/80 dark:border-theme-700/80 bg-white/65 dark:bg-theme-800/55 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg bg-theme-200/70 dark:bg-theme-900/70 p-0.5 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setSliderTab("appearance")}
+                className={classNames(
+                  "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                  sliderTab === "appearance"
+                    ? "bg-white dark:bg-theme-700 text-theme-900 dark:text-white shadow-xs"
+                    : "text-theme-600 dark:text-theme-400 hover:text-theme-800 dark:hover:text-theme-200",
                 )}
+              >
+                透明与布局
+              </button>
+              <button
+                type="button"
+                onClick={() => setSliderTab("bubbles")}
+                className={classNames(
+                  "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                  sliderTab === "bubbles"
+                    ? "bg-white dark:bg-theme-700 text-theme-900 dark:text-white shadow-xs"
+                    : "text-theme-600 dark:text-theme-400 hover:text-theme-800 dark:hover:text-theme-200",
+                )}
+              >
+                动态泡泡背景
+              </button>
+            </div>
+
+            {sliderTab === "bubbles" && (
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-theme-700 dark:text-theme-200 cursor-pointer select-none">
+                <input
+                  id="toggle-bubble-enabled"
+                  type="checkbox"
+                  checked={bubbleEnabled}
+                  onChange={(e) => updateAppearanceDraft({ bubble_enabled: e.target.checked })}
+                  className="rounded accent-sky-600 cursor-pointer"
+                />
+                <span>{bubbleEnabled ? "已开启" : "已关闭"}</span>
+              </label>
+            )}
+          </div>
+
+          {sliderTab === "appearance" ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                  <label htmlFor="slider-header-opacity">顶栏透明度</label>
+                  <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{headerOpacityPct}%</span>
+                </div>
+                <input
+                  id="slider-header-opacity"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={headerOpacityPct}
+                  onChange={(e) => updateAppearanceDraft({ header_opacity: Number(e.target.value) / 100 })}
+                  className="w-full accent-sky-600 cursor-pointer h-1.5"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                  <label htmlFor="slider-card-opacity">卡片透明度</label>
+                  <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{cardOpacityPct}%</span>
+                </div>
+                <input
+                  id="slider-card-opacity"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={cardOpacityPct}
+                  onChange={(e) => updateAppearanceDraft({ card_opacity: Number(e.target.value) / 100 })}
+                  className="w-full accent-sky-600 cursor-pointer h-1.5"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                  <label htmlFor="slider-bg-blur">毛玻璃模糊度</label>
+                  <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bgBlurPx}px</span>
+                </div>
+                <input
+                  id="slider-bg-blur"
+                  type="range"
+                  min="0"
+                  max="32"
+                  step="1"
+                  value={bgBlurPx}
+                  onChange={(e) => updateAppearanceDraft({ bg_blur: Number(e.target.value) })}
+                  className="w-full accent-sky-600 cursor-pointer h-1.5"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                  <label htmlFor="slider-bg-overlay">壁纸遮罩度</label>
+                  <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bgOverlayPct}%</span>
+                </div>
+                <input
+                  id="slider-bg-overlay"
+                  type="range"
+                  min="0"
+                  max="80"
+                  step="1"
+                  value={bgOverlayPct}
+                  onChange={(e) => updateAppearanceDraft({ bg_overlay: Number(e.target.value) / 100 })}
+                  className="w-full accent-sky-600 cursor-pointer h-1.5"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                  <label htmlFor="slider-datetime-gap">日期与搜索框间距</label>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{datetimeGapPx}px</span>
+                    {datetimeGapPx !== 48 && (
+                      <button
+                        type="button"
+                        onClick={() => updateAppearanceDraft({ datetime_gap: 48 })}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-theme-200/70 hover:bg-theme-300/70 dark:bg-theme-700/70 dark:hover:bg-theme-600/70 text-theme-600 dark:text-theme-300 cursor-pointer"
+                      >
+                        默认
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  id="slider-datetime-gap"
+                  type="range"
+                  min="0"
+                  max="300"
+                  step="1"
+                  value={datetimeGapPx}
+                  onChange={(e) => updateAppearanceDraft({ datetime_gap: Number(e.target.value) })}
+                  className="w-full accent-sky-600 cursor-pointer h-1.5"
+                />
               </div>
             </div>
-            <input
-              id="slider-datetime-gap"
-              type="range"
-              min="0"
-              max="300"
-              step="1"
-              value={datetimeGapPx}
-              onChange={(e) => updateAppearanceDraft({ datetime_gap: Number(e.target.value) })}
-              className="w-full accent-sky-600 cursor-pointer h-1.5"
-            />
-          </div>
+          ) : (
+            <div className={classNames("space-y-2.5", !bubbleEnabled && "opacity-50 pointer-events-none")}>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="动态泡泡配色选择">
+                {BUBBLE_PALETTE_PRESETS.map((preset) => {
+                  const selected = bubblePalette === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => updateAppearanceDraft({ bubble_palette: preset.id })}
+                      className={classNames(
+                        "px-2 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer truncate",
+                        selected
+                          ? "border-sky-500 bg-sky-600 text-white shadow-xs"
+                          : "border-theme-200 dark:border-theme-700 bg-white/80 dark:bg-theme-900/60 text-theme-700 dark:text-theme-200 hover:border-sky-400",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                    <label htmlFor="slider-bubble-count">泡泡数量</label>
+                    <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bubbleCount} 个</span>
+                  </div>
+                  <input
+                    id="slider-bubble-count"
+                    type="range"
+                    min="0"
+                    max="120"
+                    step="1"
+                    value={bubbleCount}
+                    onChange={(e) => updateAppearanceDraft({ bubble_count: Number(e.target.value) })}
+                    className="w-full accent-sky-600 cursor-pointer h-1.5"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                    <label htmlFor="slider-bubble-speed">漂浮速度</label>
+                    <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+                      {bubbleSpeed.toFixed(2)}x
+                    </span>
+                  </div>
+                  <input
+                    id="slider-bubble-speed"
+                    type="range"
+                    min="0.1"
+                    max="2.0"
+                    step="0.05"
+                    value={bubbleSpeed}
+                    onChange={(e) => updateAppearanceDraft({ bubble_speed: Number(e.target.value) })}
+                    className="w-full accent-sky-600 cursor-pointer h-1.5"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                    <label htmlFor="slider-bubble-size">最大尺寸</label>
+                    <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">{bubbleSize}px</span>
+                  </div>
+                  <input
+                    id="slider-bubble-size"
+                    type="range"
+                    min="15"
+                    max="140"
+                    step="5"
+                    value={bubbleSize}
+                    onChange={(e) => updateAppearanceDraft({ bubble_size: Number(e.target.value) })}
+                    className="w-full accent-sky-600 cursor-pointer h-1.5"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-theme-700 dark:text-theme-200 mb-1">
+                    <label htmlFor="slider-bubble-opacity">光斑亮度</label>
+                    <span className="tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+                      {bubbleOpacityPct}%
+                    </span>
+                  </div>
+                  <input
+                    id="slider-bubble-opacity"
+                    type="range"
+                    min="10"
+                    max="100"
+                    step="5"
+                    value={bubbleOpacityPct}
+                    onChange={(e) => updateAppearanceDraft({ bubble_opacity: Number(e.target.value) / 100 })}
+                    className="w-full accent-sky-600 cursor-pointer h-1.5"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

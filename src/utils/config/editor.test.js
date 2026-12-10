@@ -432,11 +432,18 @@ describe("utils/config/editor", () => {
         {
           top_bar_style: "clock",
           card_theme: "dark",
+          resource_style: "ring",
           header_opacity: 0.42,
           card_opacity: 0.78,
           bg_blur: 24,
           bg_overlay: 0.35,
           datetime_gap: 85,
+          bubble_enabled: true,
+          bubble_count: 35,
+          bubble_speed: 0.65,
+          bubble_size: 90,
+          bubble_opacity: 0.7,
+          bubble_palette: "aurora",
         },
         baseOptions(),
       );
@@ -448,11 +455,18 @@ describe("utils/config/editor", () => {
       expect(parsed.custom).toEqual({
         top_bar_style: "clock",
         card_theme: "dark",
+        resource_style: "ring",
         header_opacity: 0.42,
         card_opacity: 0.78,
         bg_blur: 24,
         bg_overlay: 0.35,
         datetime_gap: 85,
+        bubble_enabled: true,
+        bubble_count: 35,
+        bubble_speed: 0.65,
+        bubble_size: 90,
+        bubble_opacity: 0.7,
+        bubble_palette: "aurora",
       });
 
       const editable = await getEditableSettings({ confDir: tmpDir });

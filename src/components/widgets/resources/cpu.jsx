@@ -20,6 +20,7 @@ export default function Cpu({ expanded, refresh = 1500 }) {
     return (
       <Resource
         icon={FiCpu}
+        resourceType="cpu"
         value="-"
         label={t("resources.cpu")}
         expandedValue="-"
@@ -33,6 +34,7 @@ export default function Cpu({ expanded, refresh = 1500 }) {
   return (
     <Resource
       icon={FiCpu}
+      resourceType="cpu"
       value={t("common.number", {
         value: data.cpu.usage,
         style: "unit",

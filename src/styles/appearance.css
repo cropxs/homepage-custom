@@ -240,3 +240,240 @@ html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.ser
 html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.bookmark .bookmark-description {
   color: #cbd5e1 !important;
 }
+
+/* ==========================================================================
+   3. Modern Resource Monitor Styles (data-resource-style)
+   Styles: default | capsule | ring | neon
+   ========================================================================== */
+
+/* ---- Style A: 液态胶囊 (capsule) ---- */
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource {
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border-radius: 14px !important;
+  padding: 7px 11px !important;
+  margin-right: 10px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource {
+  background: rgba(15, 23, 42, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource:hover {
+  transform: translateY(-1px) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-icon-badge {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 10px !important;
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #0284c7 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="memory"] .resource-icon-badge {
+  background: rgba(139, 92, 246, 0.14) !important;
+  color: #7c3aed !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="disk"] .resource-icon-badge {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #059669 !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="cpu"] .resource-icon-badge {
+  background: rgba(56, 189, 248, 0.16) !important;
+  color: #38bdf8 !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="memory"] .resource-icon-badge {
+  background: rgba(167, 139, 250, 0.16) !important;
+  color: #a78bfa !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="disk"] .resource-icon-badge {
+  background: rgba(52, 211, 153, 0.16) !important;
+  color: #34d399 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-meta {
+  margin-left: 10px !important;
+  min-width: 112px !important;
+  width: 112px !important;
+  max-width: 112px !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-primary-row .resource-value {
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #0f172a !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-primary-row .resource-value {
+  color: #f8fafc !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-label,
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-secondary-row .resource-value {
+  color: #64748b !important;
+  font-size: 11px !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-label,
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-secondary-row .resource-value {
+  color: #94a3b8 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-usage {
+  height: 5px !important;
+  margin-top: 4px !important;
+  border-radius: 9999px !important;
+  background-color: rgba(15, 23, 42, 0.1) !important;
+  overflow: hidden !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-usage {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource .resource-usage > div {
+  height: 5px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(90deg, #38bdf8, #0284c7) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="memory"] .resource-usage > div {
+  background: linear-gradient(90deg, #a78bfa, #7c3aed) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="capsule"] #page_wrapper .information-widget-resource[data-resource-type="disk"] .resource-usage > div {
+  background: linear-gradient(90deg, #34d399, #059669) !important;
+}
+
+/* ---- Style B: 环形仪表 (ring) ---- */
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource {
+  background: rgba(255, 255, 255, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.58) !important;
+  border-radius: 9999px !important;
+  padding: 5px 14px 5px 6px !important;
+  margin-right: 10px !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource {
+  background: rgba(15, 23, 42, 0.48) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-meta {
+  margin-left: 8px !important;
+  min-width: 96px !important;
+  width: 96px !important;
+  max-width: 96px !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-primary-row .resource-value {
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #0f172a !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-primary-row .resource-value {
+  color: #f8fafc !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-label,
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-secondary-row .resource-value {
+  color: #64748b !important;
+  font-size: 11px !important;
+}
+
+html.dark[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-label,
+html.dark[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-secondary-row .resource-value {
+  color: #94a3b8 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="ring"] #page_wrapper .information-widget-resource .resource-usage {
+  display: none !important;
+}
+
+/* ---- Style C: 极客仪盘 (neon) ---- */
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource {
+  background: rgba(15, 23, 42, 0.84) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 10px !important;
+  padding: 7px 12px !important;
+  margin-right: 10px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-icon-badge {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  color: #38bdf8 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource[data-resource-type="memory"] .resource-icon-badge {
+  background: rgba(192, 132, 252, 0.14) !important;
+  border-color: rgba(192, 132, 252, 0.35) !important;
+  color: #c084fc !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource[data-resource-type="disk"] .resource-icon-badge {
+  background: rgba(52, 211, 153, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #34d399 !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-meta {
+  margin-left: 10px !important;
+  min-width: 112px !important;
+  width: 112px !important;
+  max-width: 112px !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-primary-row .resource-value {
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #f8fafc !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-label,
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-secondary-row .resource-value {
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-usage {
+  height: 4px !important;
+  margin-top: 5px !important;
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  overflow: hidden !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource .resource-usage > div {
+  height: 4px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(90deg, #22d3ee, #3b82f6) !important;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource[data-resource-type="memory"] .resource-usage > div {
+  background: linear-gradient(90deg, #a855f7, #ec4899) !important;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.6) !important;
+}
+
+html[data-appearance-active="true"][data-resource-style="neon"] #page_wrapper .information-widget-resource[data-resource-type="disk"] .resource-usage > div {
+  background: linear-gradient(90deg, #10b981, #2dd4bf) !important;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6) !important;
+}

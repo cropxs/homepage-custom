@@ -20,6 +20,7 @@ export default function Memory({ expanded, refresh = 1500 }) {
     return (
       <Resource
         icon={FaMemory}
+        resourceType="memory"
         value="-"
         label={t("resources.free")}
         expandedValue="-"
@@ -35,6 +36,7 @@ export default function Memory({ expanded, refresh = 1500 }) {
   return (
     <Resource
       icon={FaMemory}
+      resourceType="memory"
       value={t("common.bytes", { value: data.memory.available, maximumFractionDigits: 1, binary: true })}
       label={t("resources.free")}
       expandedValue={t("common.bytes", { value: data.memory.total, maximumFractionDigits: 1, binary: true })}

@@ -17,17 +17,26 @@ const ALLOWED_BLURS = new Set(["", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"]);
 const ALLOWED_SEARCH_PROVIDERS = new Set(["", "google", "duckduckgo", "bing", "baidu", "brave"]);
 const ALLOWED_TOP_BAR_STYLES = new Set(["bento", "clock", "compact", "flat"]);
 const ALLOWED_CARD_THEMES = new Set(["glass", "solid", "transparent", "dark"]);
+const ALLOWED_RESOURCE_STYLES = new Set(["default", "capsule", "ring", "neon"]);
+const ALLOWED_BUBBLE_PALETTES = new Set(["pastel", "aurora", "sunset", "mono"]);
 const ALLOWED_LAYOUT_STYLES = new Set(["", "row", "column"]);
 const BACKUP_FILE_RE = /^(bookmarks|services|settings)\.yaml\.(\d{8}-\d{6}-\d{3})\.bak$/;
 
 export const DEFAULT_CUSTOM_APPEARANCE = {
   top_bar_style: "bento",
   card_theme: "glass",
+  resource_style: "default",
   header_opacity: 0.52,
   card_opacity: 0.65,
   bg_blur: 16,
   bg_overlay: 0.2,
   datetime_gap: 48,
+  bubble_enabled: true,
+  bubble_count: 50,
+  bubble_speed: 0.3,
+  bubble_size: 75,
+  bubble_opacity: 0.5,
+  bubble_palette: "pastel",
 };
 
 const BOOKMARK_FIELDS = ["icon", "abbr", "href", "description", "target"];
@@ -1510,6 +1519,7 @@ export async function getEditableSettings(options = {}) {
   const custom = {
     top_bar_style: getMapScalarString(customMap, "top_bar_style") || DEFAULT_CUSTOM_APPEARANCE.top_bar_style,
     card_theme: getMapScalarString(customMap, "card_theme") || DEFAULT_CUSTOM_APPEARANCE.card_theme,
+    resource_style: getMapScalarString(customMap, "resource_style") || DEFAULT_CUSTOM_APPEARANCE.resource_style,
     header_opacity:
       getMapScalarString(customMap, "header_opacity") !== ""
         ? Number(getMapScalarString(customMap, "header_opacity"))
@@ -1530,6 +1540,24 @@ export async function getEditableSettings(options = {}) {
       getMapScalarString(customMap, "datetime_gap") !== ""
         ? Number(getMapScalarString(customMap, "datetime_gap"))
         : DEFAULT_CUSTOM_APPEARANCE.datetime_gap,
+    bubble_enabled: getMapBoolean(customMap, "bubble_enabled", DEFAULT_CUSTOM_APPEARANCE.bubble_enabled),
+    bubble_count:
+      getMapScalarString(customMap, "bubble_count") !== ""
+        ? Number(getMapScalarString(customMap, "bubble_count"))
+        : DEFAULT_CUSTOM_APPEARANCE.bubble_count,
+    bubble_speed:
+      getMapScalarString(customMap, "bubble_speed") !== ""
+        ? Number(getMapScalarString(customMap, "bubble_speed"))
+        : DEFAULT_CUSTOM_APPEARANCE.bubble_speed,
+    bubble_size:
+      getMapScalarString(customMap, "bubble_size") !== ""
+        ? Number(getMapScalarString(customMap, "bubble_size"))
+        : DEFAULT_CUSTOM_APPEARANCE.bubble_size,
+    bubble_opacity:
+      getMapScalarString(customMap, "bubble_opacity") !== ""
+        ? Number(getMapScalarString(customMap, "bubble_opacity"))
+        : DEFAULT_CUSTOM_APPEARANCE.bubble_opacity,
+    bubble_palette: getMapScalarString(customMap, "bubble_palette") || DEFAULT_CUSTOM_APPEARANCE.bubble_palette,
   };
 
   return {
@@ -1566,6 +1594,11 @@ function validateCustomAppearancePayload(input) {
     throw new EditorError("不支持的卡片主题预设", 400);
   }
 
+  const resourceStyle = normalizeString(input.resource_style || DEFAULT_CUSTOM_APPEARANCE.resource_style);
+  if (!ALLOWED_RESOURCE_STYLES.has(resourceStyle)) {
+    throw new EditorError("不支持的资源监控风格预设", 400);
+  }
+
   const headerOpacity = Number(input.header_opacity ?? DEFAULT_CUSTOM_APPEARANCE.header_opacity);
   if (!Number.isFinite(headerOpacity) || headerOpacity < 0 || headerOpacity > 1) {
     throw new EditorError("顶栏透明度必须在 0 到 1 之间", 400);
@@ -1591,14 +1624,49 @@ function validateCustomAppearancePayload(input) {
     throw new EditorError("日期与搜索框间距必须在 0 到 300px 之间", 400);
   }
 
+  const bubbleEnabled =
+    input.bubble_enabled === undefined ? DEFAULT_CUSTOM_APPEARANCE.bubble_enabled : Boolean(input.bubble_enabled);
+
+  const bubbleCount = Number(input.bubble_count ?? DEFAULT_CUSTOM_APPEARANCE.bubble_count);
+  if (!Number.isFinite(bubbleCount) || bubbleCount < 0 || bubbleCount > 120) {
+    throw new EditorError("动态泡泡数量必须在 0 到 120 之间", 400);
+  }
+
+  const bubbleSpeed = Number(input.bubble_speed ?? DEFAULT_CUSTOM_APPEARANCE.bubble_speed);
+  if (!Number.isFinite(bubbleSpeed) || bubbleSpeed < 0.1 || bubbleSpeed > 2.0) {
+    throw new EditorError("动态泡泡速度必须在 0.1 到 2.0 之间", 400);
+  }
+
+  const bubbleSize = Number(input.bubble_size ?? DEFAULT_CUSTOM_APPEARANCE.bubble_size);
+  if (!Number.isFinite(bubbleSize) || bubbleSize < 15 || bubbleSize > 140) {
+    throw new EditorError("动态泡泡尺寸必须在 15 到 140px 之间", 400);
+  }
+
+  const bubbleOpacity = Number(input.bubble_opacity ?? DEFAULT_CUSTOM_APPEARANCE.bubble_opacity);
+  if (!Number.isFinite(bubbleOpacity) || bubbleOpacity < 0.1 || bubbleOpacity > 1) {
+    throw new EditorError("动态泡泡透明度必须在 0.1 到 1 之间", 400);
+  }
+
+  const bubblePalette = normalizeString(input.bubble_palette || DEFAULT_CUSTOM_APPEARANCE.bubble_palette);
+  if (!ALLOWED_BUBBLE_PALETTES.has(bubblePalette)) {
+    throw new EditorError("不支持的动态泡泡配色方案", 400);
+  }
+
   return {
     top_bar_style: topBarStyle,
     card_theme: cardTheme,
+    resource_style: resourceStyle,
     header_opacity: Math.round(headerOpacity * 100) / 100,
     card_opacity: Math.round(cardOpacity * 100) / 100,
     bg_blur: Math.round(bgBlur),
     bg_overlay: Math.round(bgOverlay * 100) / 100,
     datetime_gap: Math.round(datetimeGap),
+    bubble_enabled: bubbleEnabled,
+    bubble_count: Math.round(bubbleCount),
+    bubble_speed: Math.round(bubbleSpeed * 100) / 100,
+    bubble_size: Math.round(bubbleSize),
+    bubble_opacity: Math.round(bubbleOpacity * 100) / 100,
+    bubble_palette: bubblePalette,
   };
 }
 
@@ -1624,11 +1692,18 @@ export async function updateCustomAppearance(payload, options = {}) {
 
       setOrDeleteScalar(doc, customMap, "top_bar_style", data.top_bar_style);
       setOrDeleteScalar(doc, customMap, "card_theme", data.card_theme);
+      setOrDeleteScalar(doc, customMap, "resource_style", data.resource_style);
       setOrDeleteScalar(doc, customMap, "header_opacity", data.header_opacity);
       setOrDeleteScalar(doc, customMap, "card_opacity", data.card_opacity);
       setOrDeleteScalar(doc, customMap, "bg_blur", data.bg_blur);
       setOrDeleteScalar(doc, customMap, "bg_overlay", data.bg_overlay);
       setOrDeleteScalar(doc, customMap, "datetime_gap", data.datetime_gap);
+      setOrDeleteScalar(doc, customMap, "bubble_enabled", data.bubble_enabled);
+      setOrDeleteScalar(doc, customMap, "bubble_count", data.bubble_count);
+      setOrDeleteScalar(doc, customMap, "bubble_speed", data.bubble_speed);
+      setOrDeleteScalar(doc, customMap, "bubble_size", data.bubble_size);
+      setOrDeleteScalar(doc, customMap, "bubble_opacity", data.bubble_opacity);
+      setOrDeleteScalar(doc, customMap, "bubble_palette", data.bubble_palette);
       setOrDeleteScalar(doc, customMap, "datetime_offset", null);
 
       return data;

@@ -1,4 +1,5 @@
 import classNames from "classnames";
+import BokehCanvas from "components/appearance/bokeh-canvas";
 import AccessLogin from "components/auth/access-login";
 import BookmarksGroup from "components/bookmarks/group";
 import EditToggle from "components/editor/edit-toggle";
@@ -560,6 +561,7 @@ function HomeContent({ initialSettings, services, bookmarks, widgets }) {
         </div>
       </div>
 
+      <BokehCanvas initialCustom={initialSettings?.custom} />
       <EditorLayer />
     </>
   );
