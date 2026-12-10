@@ -29,7 +29,9 @@ import {
   reorderItems,
   restoreBackup,
   updateBookmark,
+  updateCustomAppearance,
   updateEditableSettings,
+  updateGroupSettings,
   updateService,
 } from "utils/config/editor";
 import { loadYaml } from "utils/config/yaml";
@@ -420,6 +422,86 @@ describe("utils/config/editor", () => {
       await restoreBackup(backups[0].filename, baseOptions());
       const restored = loadYaml(await fs.readFile(path.join(tmpDir, "settings.yaml"), "utf8"));
       expect(restored.title).toBe("OldTitle");
+    });
+
+    it("persists custom appearance presets and sliders into settings.yaml preserving comments", async () => {
+      const initialSettings = "---\n# keep appearance comment\ntitle: MyDash\n";
+      await fs.writeFile(path.join(tmpDir, "settings.yaml"), initialSettings, "utf8");
+
+      const res = await updateCustomAppearance(
+        {
+          top_bar_style: "clock",
+          card_theme: "dark",
+          header_opacity: 0.42,
+          card_opacity: 0.78,
+          bg_blur: 24,
+          bg_overlay: 0.35,
+          datetime_offset: 85,
+        },
+        baseOptions(),
+      );
+
+      expect(res.backupFile).toMatch(/^settings\.yaml\..+\.bak$/);
+      const updatedRaw = await fs.readFile(path.join(tmpDir, "settings.yaml"), "utf8");
+      expect(updatedRaw).toContain("# keep appearance comment");
+      const parsed = loadYaml(updatedRaw);
+      expect(parsed.custom).toEqual({
+        top_bar_style: "clock",
+        card_theme: "dark",
+        header_opacity: 0.42,
+        card_opacity: 0.78,
+        bg_blur: 24,
+        bg_overlay: 0.35,
+        datetime_offset: 85,
+      });
+
+      const editable = await getEditableSettings({ confDir: tmpDir });
+      expect(editable.custom).toEqual(parsed.custom);
+    });
+
+    it("adds a group with icon/layout and updates group settings via AST", async () => {
+      await fs.writeFile(
+        path.join(tmpDir, "services.yaml"),
+        "# services comment\n- Core:\n    - App1:\n        href: https://app1.example\n",
+        "utf8",
+      );
+      await fs.writeFile(
+        path.join(tmpDir, "settings.yaml"),
+        "# layout comment\ntitle: Home\nlayout:\n  Core:\n    style: row\n    columns: 3\n",
+        "utf8",
+      );
+
+      await addGroup(
+        "services",
+        { name: "Media", icon: "sh-emby", style: "row", columns: 4 },
+        baseOptions(),
+      );
+
+      let settingsParsed = loadYaml(await fs.readFile(path.join(tmpDir, "settings.yaml"), "utf8"));
+      expect(settingsParsed.layout.Media).toEqual({
+        icon: "sh-emby",
+        style: "row",
+        columns: 4,
+      });
+
+      await updateGroupSettings(
+        "services",
+        { oldName: "Media", newName: "MediaHub", icon: "sh-jellyfin", style: "row", columns: 5 },
+        baseOptions(),
+      );
+
+      const servicesParsed = loadYaml(await fs.readFile(path.join(tmpDir, "services.yaml"), "utf8"));
+      expect(servicesParsed.map((g) => Object.keys(g)[0])).toEqual(["Core", "MediaHub"]);
+
+      const settingsRaw = await fs.readFile(path.join(tmpDir, "settings.yaml"), "utf8");
+      expect(settingsRaw).toContain("# layout comment");
+      settingsParsed = loadYaml(settingsRaw);
+      expect(settingsParsed.layout.Media).toBeUndefined();
+      expect(settingsParsed.layout.MediaHub).toEqual({
+        icon: "sh-jellyfin",
+        style: "row",
+        columns: 5,
+      });
     });
   });
 });

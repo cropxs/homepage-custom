@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import { useContext, useState } from "react";
-import { MdArrowBack, MdArrowForward, MdDeleteOutline, MdEdit } from "react-icons/md";
+import { MdDeleteOutline, MdDragIndicator, MdEdit } from "react-icons/md";
 import { EditorContext } from "utils/contexts/editor";
 import { SettingsContext } from "utils/contexts/settings";
 import Docker from "widgets/docker/component";
@@ -15,7 +15,7 @@ import SiteMonitor from "./site-monitor";
 import Status from "./status";
 import Widget from "./widget";
 
-export default function Item({ service, groupName, groupPath, totalItems, useEqualHeights }) {
+export default function Item({ service, groupName, groupPath, useEqualHeights }) {
   const hasLink = service.href && service.href !== "#";
   const { settings } = useContext(SettingsContext);
   const {
@@ -49,21 +49,9 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
     }
   };
 
-  const handleMove = (delta) => {
-    if (!editableService) return;
-    const nextIdx = editableService.itemIndex + delta;
-    if (nextIdx < 0) return;
-    reorderCard("services", {
-      sourceGroupPath: editableService.groupPath,
-      targetGroupPath: editableService.groupPath,
-      fromIndex: editableService.itemIndex,
-      toIndex: nextIdx,
-      itemName: editableService.name,
-    });
-  };
-
   const handleDragStart = (e) => {
     if (!canEditService || !editableService) return;
+    e.stopPropagation();
     e.dataTransfer.effectAllowed = "move";
     setDragItem({
       kind: "services",
@@ -82,6 +70,7 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
   const handleDrop = (e) => {
     if (!canEditService || !editableService || dragItem?.kind !== "services") return;
     e.preventDefault();
+    e.stopPropagation();
     setIsDragOver(false);
     const sameGroup =
       dragItem.sourceGroupPath?.length === editableService.groupPath.length &&
@@ -134,6 +123,14 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
         )}
       >
         <div className="flex select-none z-0 service-title">
+          {canEditService && (
+            <div
+              aria-hidden="true"
+              className="shrink-0 flex items-center justify-center pl-0.5 text-theme-400 dark:text-theme-500 cursor-grab z-10"
+            >
+              <MdDragIndicator className="w-3.5 h-3.5" />
+            </div>
+          )}
           {service.icon &&
             (hasLink ? (
               <a
@@ -182,32 +179,6 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
             <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-0.5">
               <button
                 type="button"
-                disabled={editableService.itemIndex <= 0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMove(-1);
-                }}
-                title="前移"
-                aria-label={`前移服务 ${service.name}`}
-                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
-              >
-                <MdArrowBack className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                disabled={typeof totalItems === "number" && editableService.itemIndex >= totalItems - 1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMove(1);
-                }}
-                title="后移"
-                aria-label={`后移服务 ${service.name}`}
-                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
-              >
-                <MdArrowForward className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   openEditService(resolvedGroupPath, service);
@@ -216,7 +187,7 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
                 aria-label={`编辑服务 ${service.name}`}
                 className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-sky-600 dark:hover:text-sky-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
               >
-                <MdEdit className="w-3.5 h-3.5" />
+                <MdEdit className="w-3 h-3" />
               </button>
               <button
                 type="button"
@@ -228,7 +199,7 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
                 aria-label={`删除服务 ${service.name}`}
                 className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-rose-600 dark:hover:text-rose-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
               >
-                <MdDeleteOutline className="w-3.5 h-3.5" />
+                <MdDeleteOutline className="w-3 h-3" />
               </button>
             </div>
           )}
@@ -243,9 +214,11 @@ export default function Item({ service, groupName, groupPath, totalItems, useEqu
           )}
 
           <div
-            className={`absolute top-0 right-0 flex flex-row justify-end ${
-              statusStyle === "dot" ? "gap-0" : "gap-2 mr-2"
-            } z-10 service-tags`}
+            className={classNames(
+              "absolute top-0 right-0 flex flex-row justify-end z-10 service-tags",
+              statusStyle === "dot" ? "gap-0" : "gap-2 mr-2",
+              canEditService && "opacity-0 pointer-events-none",
+            )}
           >
             {service.ping && (
               <div className="shrink-0 flex items-center justify-center service-tag service-ping">

@@ -7,8 +7,8 @@ import {
   EditorError,
   getEditableBookmarks,
   getEditableServices,
-  renameGroup,
   reorderGroups,
+  updateGroupSettings,
 } from "utils/config/editor";
 import { isWebEditEnabled } from "utils/env";
 import createLogger from "utils/logger";
@@ -29,7 +29,7 @@ async function handler(req, res) {
     if (req.method === "POST") {
       outcome = await addGroup(kind, req.body);
     } else if (req.method === "PUT") {
-      outcome = await renameGroup(kind, req.body);
+      outcome = await updateGroupSettings(kind, req.body);
     } else if (req.method === "PATCH") {
       outcome = await reorderGroups(kind, req.body);
     } else if (req.method === "DELETE") {

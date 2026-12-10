@@ -1,10 +1,10 @@
 import { useContext } from "react";
 import { EditorContext } from "utils/contexts/editor";
 
+import AddGroupModal from "./add-group-modal";
 import BackupsModal from "./backups-modal";
 import DeleteModal from "./delete-modal";
-import EditToggle from "./edit-toggle";
-import EditToolbar from "./edit-toolbar";
+import GroupSettingsModal from "./group-settings-modal";
 import GroupsModal from "./groups-modal";
 import ItemModal from "./item-modal";
 import SettingsModal from "./settings-modal";
@@ -17,10 +17,10 @@ export default function EditorLayer() {
 
   return (
     <>
-      <EditToggle />
-      <EditToolbar />
       <ItemModal />
       <DeleteModal />
+      <AddGroupModal />
+      <GroupSettingsModal />
       <GroupsModal />
       <SettingsModal />
       <BackupsModal />

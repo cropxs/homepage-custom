@@ -1,11 +1,11 @@
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import { useContext, useState } from "react";
-import { MdArrowDownward, MdArrowUpward, MdDeleteOutline, MdEdit } from "react-icons/md";
+import { MdDeleteOutline, MdDragIndicator, MdEdit } from "react-icons/md";
 import { EditorContext } from "utils/contexts/editor";
 import { SettingsContext } from "utils/contexts/settings";
 
-export default function Item({ bookmark, groupName, itemIndex, totalItems, iconOnly = false }) {
+export default function Item({ bookmark, groupName, itemIndex, iconOnly = false }) {
   const description = bookmark.description ?? new URL(bookmark.href).hostname;
   const { settings } = useContext(SettingsContext);
   const {
@@ -34,21 +34,9 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
     }
   };
 
-  const handleMove = (delta) => {
-    if (typeof resolvedIndex !== "number") return;
-    const targetIdx = resolvedIndex + delta;
-    if (targetIdx < 0) return;
-    reorderCard("bookmarks", {
-      sourceGroupPath: [groupName],
-      targetGroupPath: [groupName],
-      fromIndex: resolvedIndex,
-      toIndex: targetIdx,
-      itemName: editableMatch?.name ?? bookmark.name,
-    });
-  };
-
   const handleDragStart = (e) => {
     if (!editMode) return;
+    e.stopPropagation();
     e.dataTransfer.effectAllowed = "move";
     setDragItem({
       kind: "bookmarks",
@@ -67,6 +55,7 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
   const handleDrop = (e) => {
     if (!editMode || dragItem?.kind !== "bookmarks") return;
     e.preventDefault();
+    e.stopPropagation();
     setIsDragOver(false);
     const sameGroup = dragItem.sourceGroupPath?.[0] === groupName;
     if (sameGroup && dragItem.fromIndex === resolvedIndex) return;
@@ -121,6 +110,14 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
           </div>
         ) : (
           <div className="flex">
+            {editMode && (
+              <div
+                aria-hidden="true"
+                className="shrink-0 flex items-center justify-center pl-1 text-theme-400 dark:text-theme-500 cursor-grab"
+              >
+                <MdDragIndicator className="w-3.5 h-3.5" />
+              </div>
+            )}
             <div className="shrink-0 flex items-center justify-center w-11 bg-theme-500/10 dark:bg-theme-900/50 text-theme-700 hover:text-theme-700 dark:text-theme-200 text-sm font-medium rounded-l-md bookmark-icon">
               {bookmark.icon && (
                 <div className="shrink-0 w-5 h-5">
@@ -132,7 +129,7 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
             <div
               className={classNames(
                 "flex-1 overflow-hidden flex items-center justify-between rounded-r-md bookmark-text",
-                editMode && "pr-24",
+                editMode && "pr-14",
               )}
             >
               <div className="pl-3 py-2 text-xs bookmark-name truncate">{bookmark.name}</div>
@@ -148,39 +145,9 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
         <div
           className={classNames(
             "absolute z-20 flex items-center gap-0.5",
-            iconOnly ? "-top-1.5 -right-1.5" : "right-1.5 top-[calc(50%-0.375rem)] -translate-y-1/2",
+            iconOnly ? "-top-1.5 -right-1.5" : "top-1 right-1",
           )}
         >
-          {!iconOnly && (
-            <>
-              <button
-                type="button"
-                disabled={resolvedIndex <= 0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMove(-1);
-                }}
-                title="上移"
-                aria-label={`上移书签 ${bookmark.name}`}
-                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
-              >
-                <MdArrowUpward className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                disabled={typeof totalItems === "number" && resolvedIndex >= totalItems - 1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMove(1);
-                }}
-                title="下移"
-                aria-label={`下移书签 ${bookmark.name}`}
-                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
-              >
-                <MdArrowDownward className="w-3 h-3" />
-              </button>
-            </>
-          )}
           <button
             type="button"
             onClick={(e) => {
@@ -191,7 +158,7 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
             aria-label={`编辑书签 ${bookmark.name}`}
             className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-sky-600 dark:hover:text-sky-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
           >
-            <MdEdit className="w-3.5 h-3.5" />
+            <MdEdit className="w-3 h-3" />
           </button>
           <button
             type="button"
@@ -203,7 +170,7 @@ export default function Item({ bookmark, groupName, itemIndex, totalItems, iconO
             aria-label={`删除书签 ${bookmark.name}`}
             className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-rose-600 dark:hover:text-rose-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
           >
-            <MdDeleteOutline className="w-3.5 h-3.5" />
+            <MdDeleteOutline className="w-3 h-3" />
           </button>
         </div>
       )}

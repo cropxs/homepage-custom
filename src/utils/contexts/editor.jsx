@@ -3,6 +3,8 @@ import { ColorContext } from "utils/contexts/color";
 import { SettingsContext } from "utils/contexts/settings";
 import { ThemeContext } from "utils/contexts/theme";
 
+import { applyAppearanceToDocument, DEFAULT_APPEARANCE, normalizeAppearance } from "utils/appearance";
+
 const noop = () => {};
 const asyncNoop = async () => ({ ok: false });
 
@@ -20,8 +22,19 @@ export const EditorContext = createContext({
   isLoadingConfig: false,
   iconCacheVersion: 0,
   bumpIconCacheVersion: noop,
+  isRefreshingIcons: false,
+  refreshIconCache: asyncNoop,
+  appearanceDraft: DEFAULT_APPEARANCE,
+  appearanceDirty: false,
+  updateAppearanceDraft: noop,
+  saveAppearance: asyncNoop,
   dragItem: null,
   setDragItem: noop,
+  dragGroup: null,
+  setDragGroup: noop,
+  groupSettingsTarget: null,
+  openGroupSettings: noop,
+  closeGroupSettings: noop,
   openAddBookmark: noop,
   openEditBookmark: noop,
   openDeleteBookmark: noop,
@@ -70,21 +83,29 @@ function findServiceGroupByPath(groups, targetPath) {
 export function EditorProvider({
   enabled = false,
   webAccessPasswordEnabled = false,
+  initialSettings = {},
   mutateBookmarks,
   mutateServices,
   mutateHash,
   children,
 }) {
-  const { setSettings } = useContext(SettingsContext) || {};
+  const { settings, setSettings } = useContext(SettingsContext) || {};
   const { setTheme } = useContext(ThemeContext) || {};
   const { setColor } = useContext(ColorContext) || {};
 
+  const savedCustom = settings?.custom ?? initialSettings?.custom ?? null;
+
   const [editMode, setEditModeState] = useState(false);
   const [activePanel, setActivePanel] = useState(null);
+  const [groupSettingsTarget, setGroupSettingsTarget] = useState(null);
   const [editableConfig, setEditableConfig] = useState(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(false);
   const [iconCacheVersion, setIconCacheVersion] = useState(0);
+  const [isRefreshingIcons, setIsRefreshingIcons] = useState(false);
+  const [appearanceDraft, setAppearanceDraft] = useState(() => normalizeAppearance(savedCustom));
+  const [appearanceDirty, setAppearanceDirty] = useState(false);
   const [dragItem, setDragItem] = useState(null);
+  const [dragGroup, setDragGroup] = useState(null);
   const [modalState, setModalState] = useState(null);
   const [deleteState, setDeleteState] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -119,6 +140,17 @@ export function EditorProvider({
     [],
   );
 
+  // Sync persisted custom appearance to :root CSS variables on initial load / settings update
+  useEffect(() => {
+    if (!appearanceDirty) {
+      if (savedCustom && typeof savedCustom === "object") {
+        applyAppearanceToDocument(savedCustom, true);
+      } else {
+        applyAppearanceToDocument(null, false);
+      }
+    }
+  }, [savedCustom, appearanceDirty]);
+
   const bumpIconCacheVersion = useCallback((version) => {
     setIconCacheVersion(version || Date.now());
   }, []);
@@ -148,26 +180,48 @@ export function EditorProvider({
       const resolved = typeof next === "function" ? next(editMode) : Boolean(next);
       setEditModeState(resolved);
       if (resolved) {
+        const baseline = normalizeAppearance(savedCustom);
+        setAppearanceDraft(baseline);
+        setAppearanceDirty(false);
         fetchEditableConfig();
       } else {
         setModalState(null);
         setDeleteState(null);
         setActivePanel(null);
+        setGroupSettingsTarget(null);
         setDragItem(null);
+        setDragGroup(null);
+        setAppearanceDirty(false);
+        setAppearanceDraft(normalizeAppearance(savedCustom));
+        if (savedCustom && typeof savedCustom === "object") {
+          applyAppearanceToDocument(savedCustom, true);
+        } else {
+          applyAppearanceToDocument(null, false);
+        }
       }
     },
-    [enabled, editMode, fetchEditableConfig],
+    [enabled, editMode, fetchEditableConfig, savedCustom],
   );
 
   const toggleEditMode = useCallback(() => {
     setEditMode(!editMode);
   }, [editMode, setEditMode]);
 
+  const updateAppearanceDraft = useCallback((patch) => {
+    setAppearanceDraft((prev) => {
+      const next = normalizeAppearance({ ...prev, ...patch });
+      applyAppearanceToDocument(next, true);
+      return next;
+    });
+    setAppearanceDirty(true);
+  }, []);
+
   const openPanel = useCallback(
     (panelName) => {
       if (!enabled) return;
       setModalState(null);
       setDeleteState(null);
+      setGroupSettingsTarget(null);
       setActivePanel(panelName);
       if (!editableConfig) {
         fetchEditableConfig();
@@ -179,6 +233,23 @@ export function EditorProvider({
   const closePanel = useCallback(() => {
     if (!isSaving) {
       setActivePanel(null);
+    }
+  }, [isSaving]);
+
+  const openGroupSettings = useCallback(
+    (target) => {
+      if (!enabled) return;
+      setModalState(null);
+      setDeleteState(null);
+      setActivePanel(null);
+      setGroupSettingsTarget(target);
+    },
+    [enabled],
+  );
+
+  const closeGroupSettings = useCallback(() => {
+    if (!isSaving) {
+      setGroupSettingsTarget(null);
     }
   }, [isSaving]);
 
@@ -203,9 +274,76 @@ export function EditorProvider({
       if (nextSettings.color) {
         setColor?.(nextSettings.color);
       }
+      if (nextSettings.custom && typeof nextSettings.custom === "object") {
+        const normalized = normalizeAppearance(nextSettings.custom);
+        setAppearanceDraft(normalized);
+        setAppearanceDirty(false);
+        applyAppearanceToDocument(normalized, true);
+      }
     },
     [setColor, setSettings, setTheme],
   );
+
+  const saveAppearance = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/editor/appearance", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appearanceDraft),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "保存外观样式失败");
+      }
+
+      syncHash(data.hash);
+      if (data.settings) {
+        applySettingsUpdate(data.settings);
+      } else {
+        setAppearanceDirty(false);
+      }
+
+      showToast(
+        "success",
+        "已保存样式与透明度配置到 settings.yaml",
+        data.backupFile ? `自动备份：backups/${data.backupFile}` : "",
+      );
+      return { ok: true, data };
+    } catch (err) {
+      showToast("error", "保存外观样式失败", err.message);
+      return { ok: false, error: err.message };
+    } finally {
+      setIsSaving(false);
+    }
+  }, [appearanceDraft, applySettingsUpdate, showToast, syncHash]);
+
+  const refreshIconCache = useCallback(async () => {
+    setIsRefreshingIcons(true);
+    try {
+      const res = await fetch("/api/editor/icon-cache/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refresh" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "刷新图标缓存失败");
+      }
+      bumpIconCacheVersion(data.version);
+      showToast(
+        "success",
+        `图标缓存已刷新（成功 ${data.succeeded}/${data.total}）`,
+        data.failed > 0 ? `${data.failed} 个远程图标无法访问，已自动降级` : "全部远程图标已缓存到本地",
+      );
+      return { ok: true, data };
+    } catch (err) {
+      showToast("error", "刷新图标缓存失败", err.message);
+      return { ok: false, error: err.message };
+    } finally {
+      setIsRefreshingIcons(false);
+    }
+  }, [bumpIconCacheVersion, showToast]);
 
   const findEditableBookmark = useCallback(
     (groupName, bookmark, fallbackIndex) => {
@@ -256,6 +394,7 @@ export function EditorProvider({
     (defaultGroup = "") => {
       if (!enabled) return;
       setActivePanel(null);
+      setGroupSettingsTarget(null);
       setModalState({
         kind: "bookmark",
         mode: "add",
@@ -277,6 +416,7 @@ export function EditorProvider({
     (groupName, bookmark, fallbackIndex) => {
       if (!enabled) return;
       setActivePanel(null);
+      setGroupSettingsTarget(null);
       const matched = findEditableBookmark(groupName, bookmark, fallbackIndex);
       setModalState({
         kind: "bookmark",
@@ -317,6 +457,7 @@ export function EditorProvider({
     (defaultGroupPath = []) => {
       if (!enabled) return;
       setActivePanel(null);
+      setGroupSettingsTarget(null);
       const pathArr = Array.isArray(defaultGroupPath)
         ? defaultGroupPath.filter(Boolean)
         : defaultGroupPath
@@ -349,6 +490,7 @@ export function EditorProvider({
     (groupPath, service) => {
       if (!enabled) return;
       setActivePanel(null);
+      setGroupSettingsTarget(null);
       const normalizedPath = Array.isArray(groupPath) ? groupPath : [groupPath];
       const matched = findEditableService(normalizedPath, service);
       if (!matched) {
@@ -591,6 +733,7 @@ export function EditorProvider({
         return { ok: false, error: err.message };
       } finally {
         setIsSaving(false);
+        setDragGroup(null);
       }
     },
     [applySettingsUpdate, mutateBookmarks, mutateServices, showToast, syncHash],
@@ -724,7 +867,7 @@ export function EditorProvider({
     }
   }, [showToast]);
 
-  const isModalOpen = Boolean(modalState || deleteState || activePanel);
+  const isModalOpen = Boolean(modalState || deleteState || activePanel || groupSettingsTarget);
 
   const value = useMemo(
     () => ({
@@ -741,8 +884,19 @@ export function EditorProvider({
       isLoadingConfig,
       iconCacheVersion,
       bumpIconCacheVersion,
+      isRefreshingIcons,
+      refreshIconCache,
+      appearanceDraft,
+      appearanceDirty,
+      updateAppearanceDraft,
+      saveAppearance,
       dragItem,
       setDragItem,
+      dragGroup,
+      setDragGroup,
+      groupSettingsTarget,
+      openGroupSettings,
+      closeGroupSettings,
       openAddBookmark,
       openEditBookmark,
       openDeleteBookmark,
@@ -782,7 +936,17 @@ export function EditorProvider({
       isLoadingConfig,
       iconCacheVersion,
       bumpIconCacheVersion,
+      isRefreshingIcons,
+      refreshIconCache,
+      appearanceDraft,
+      appearanceDirty,
+      updateAppearanceDraft,
+      saveAppearance,
       dragItem,
+      dragGroup,
+      groupSettingsTarget,
+      openGroupSettings,
+      closeGroupSettings,
       openAddBookmark,
       openEditBookmark,
       openDeleteBookmark,

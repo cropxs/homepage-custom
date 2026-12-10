@@ -15,7 +15,20 @@ const ALLOWED_THEMES = new Set(["", "light", "dark"]);
 const ALLOWED_COLORS = new Set(["", ...Object.keys(themes)]);
 const ALLOWED_BLURS = new Set(["", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"]);
 const ALLOWED_SEARCH_PROVIDERS = new Set(["", "google", "duckduckgo", "bing", "baidu", "brave"]);
+const ALLOWED_TOP_BAR_STYLES = new Set(["bento", "clock", "compact", "flat"]);
+const ALLOWED_CARD_THEMES = new Set(["glass", "solid", "transparent", "dark"]);
+const ALLOWED_LAYOUT_STYLES = new Set(["", "row", "column"]);
 const BACKUP_FILE_RE = /^(bookmarks|services|settings)\.yaml\.(\d{8}-\d{6}-\d{3})\.bak$/;
+
+export const DEFAULT_CUSTOM_APPEARANCE = {
+  top_bar_style: "bento",
+  card_theme: "glass",
+  header_opacity: 0.52,
+  card_opacity: 0.65,
+  bg_blur: 16,
+  bg_overlay: 0.2,
+  datetime_offset: 60,
+};
 
 const BOOKMARK_FIELDS = ["icon", "abbr", "href", "description", "target"];
 const SERVICE_SCALAR_FIELDS = [
@@ -1149,8 +1162,21 @@ async function syncSettingsLayoutForGroupOrder(orderedNames, options = {}) {
 export async function addGroup(kind, payload, options = {}) {
   const filename = kindToFilename(kind);
   const name = validateName(payload?.name, "分组名称");
+  const icon = validateOptionalText(payload?.icon, "分组图标", 500);
+  const style = normalizeString(payload?.style);
+  if (!ALLOWED_LAYOUT_STYLES.has(style)) {
+    throw new EditorError("分组排版方式仅支持 row 或 column", 400);
+  }
+  let columns = null;
+  if (payload?.columns !== undefined && payload?.columns !== null && String(payload.columns).trim() !== "") {
+    const num = Number(payload.columns);
+    if (!Number.isInteger(num) || num < 1 || num > 8) {
+      throw new EditorError("分组列数必须为 1-8 之间的整数", 400);
+    }
+    columns = num;
+  }
 
-  return mutateYamlConfig(
+  const outcome = await mutateYamlConfig(
     filename,
     (doc) => {
       const rootSeq = ensureRootSeq(doc);
@@ -1168,6 +1194,118 @@ export async function addGroup(kind, payload, options = {}) {
     },
     options,
   );
+
+  if (icon || style || columns !== null) {
+    await updateGroupLayoutInSettings(name, { icon, style, columns }, { ...options, skipHash: true });
+    const finalHash = options.skipHash ? null : computeConfigHash();
+    return { ...outcome, hash: finalHash };
+  }
+
+  return outcome;
+}
+
+async function updateGroupLayoutInSettings(groupName, { icon, style, columns }, options = {}) {
+  const confDir = getConfigDir(options.confDir);
+  const settingsPath = path.join(confDir, "settings.yaml");
+  try {
+    await fs.access(settingsPath);
+  } catch {
+    return false;
+  }
+
+  await mutateYamlConfig(
+    "settings.yaml",
+    (doc) => {
+      const rootMap = ensureRootMap(doc);
+      let layoutPair = findMapPair(rootMap, "layout");
+      let layoutMap;
+      if (layoutPair && isMap(layoutPair.value)) {
+        layoutMap = layoutPair.value;
+      } else {
+        layoutMap = new YAMLMap();
+        if (layoutPair) {
+          layoutPair.value = layoutMap;
+        } else {
+          rootMap.add(doc.createPair("layout", layoutMap));
+        }
+      }
+
+      let groupPair = findMapPair(layoutMap, groupName);
+      let groupMap;
+      if (groupPair && isMap(groupPair.value)) {
+        groupMap = groupPair.value;
+      } else {
+        groupMap = new YAMLMap();
+        if (groupPair) {
+          groupPair.value = groupMap;
+        } else {
+          layoutMap.add(doc.createPair(groupName, groupMap));
+        }
+      }
+
+      if (icon !== undefined) setOrDeleteScalar(doc, groupMap, "icon", icon);
+      if (style !== undefined) setOrDeleteScalar(doc, groupMap, "style", style);
+      if (columns !== undefined) setOrDeleteScalar(doc, groupMap, "columns", columns);
+
+      return { groupName };
+    },
+    options,
+  );
+  return true;
+}
+
+export async function updateGroupSettings(kind, payload, options = {}) {
+  const oldName = validateRawGroupPath(null, payload?.oldName ?? payload?.name)[0];
+  const requestedNewName = payload?.newName !== undefined ? validateName(payload.newName, "分组名称") : oldName;
+
+  const hasLayoutUpdate =
+    payload?.icon !== undefined || payload?.style !== undefined || payload?.columns !== undefined;
+
+  let icon;
+  if (payload?.icon !== undefined) {
+    icon = validateOptionalText(payload.icon, "分组图标", 500);
+  }
+
+  let style;
+  if (payload?.style !== undefined) {
+    style = normalizeString(payload.style);
+    if (!ALLOWED_LAYOUT_STYLES.has(style)) {
+      throw new EditorError("分组排版方式仅支持 row 或 column", 400);
+    }
+  }
+
+  let columns;
+  if (payload?.columns !== undefined) {
+    if (payload.columns === null || String(payload.columns).trim() === "") {
+      columns = null;
+    } else {
+      const num = Number(payload.columns);
+      if (!Number.isInteger(num) || num < 1 || num > 8) {
+        throw new EditorError("分组列数必须为 1-8 之间的整数", 400);
+      }
+      columns = num;
+    }
+  }
+
+  let outcome = { backupFile: null, hash: null, result: { oldName, newName: requestedNewName } };
+
+  if (requestedNewName !== oldName) {
+    outcome = await renameGroup(kind, { oldName, newName: requestedNewName }, { ...options, skipHash: true });
+  }
+
+  if (hasLayoutUpdate) {
+    const layoutOutcome = await updateGroupLayoutInSettings(
+      requestedNewName,
+      { icon, style, columns },
+      { ...options, skipHash: true },
+    );
+    if (!outcome.backupFile && layoutOutcome) {
+      outcome.backupFile = "settings.yaml";
+    }
+  }
+
+  const finalHash = options.skipHash ? null : computeConfigHash();
+  return { ...outcome, hash: finalHash, result: { oldName, newName: requestedNewName, icon, style, columns } };
 }
 
 export async function renameGroup(kind, payload, options = {}) {
@@ -1367,6 +1505,33 @@ export async function getEditableSettings(options = {}) {
   const searchProvider =
     quicklaunchPair && isMap(quicklaunchPair.value) ? getMapScalarString(quicklaunchPair.value, "provider") : "";
 
+  const customPair = findMapPair(rootMap, "custom");
+  const customMap = customPair && isMap(customPair.value) ? customPair.value : null;
+  const custom = {
+    top_bar_style: getMapScalarString(customMap, "top_bar_style") || DEFAULT_CUSTOM_APPEARANCE.top_bar_style,
+    card_theme: getMapScalarString(customMap, "card_theme") || DEFAULT_CUSTOM_APPEARANCE.card_theme,
+    header_opacity:
+      getMapScalarString(customMap, "header_opacity") !== ""
+        ? Number(getMapScalarString(customMap, "header_opacity"))
+        : DEFAULT_CUSTOM_APPEARANCE.header_opacity,
+    card_opacity:
+      getMapScalarString(customMap, "card_opacity") !== ""
+        ? Number(getMapScalarString(customMap, "card_opacity"))
+        : DEFAULT_CUSTOM_APPEARANCE.card_opacity,
+    bg_blur:
+      getMapScalarString(customMap, "bg_blur") !== ""
+        ? Number(getMapScalarString(customMap, "bg_blur"))
+        : DEFAULT_CUSTOM_APPEARANCE.bg_blur,
+    bg_overlay:
+      getMapScalarString(customMap, "bg_overlay") !== ""
+        ? Number(getMapScalarString(customMap, "bg_overlay"))
+        : DEFAULT_CUSTOM_APPEARANCE.bg_overlay,
+    datetime_offset:
+      getMapScalarString(customMap, "datetime_offset") !== ""
+        ? Number(getMapScalarString(customMap, "datetime_offset"))
+        : DEFAULT_CUSTOM_APPEARANCE.datetime_offset,
+  };
+
   return {
     title: getMapScalarString(rootMap, "title"),
     theme: getMapScalarString(rootMap, "theme"),
@@ -1382,7 +1547,93 @@ export async function getEditableSettings(options = {}) {
     hideVersion: getMapBoolean(rootMap, "hideVersion", false),
     target: getMapScalarString(rootMap, "target"),
     searchProvider,
+    custom,
   };
+}
+
+function validateCustomAppearancePayload(input) {
+  if (!input || typeof input !== "object") {
+    throw new EditorError("主题外观参数格式无效", 400);
+  }
+
+  const topBarStyle = normalizeString(input.top_bar_style || DEFAULT_CUSTOM_APPEARANCE.top_bar_style);
+  if (!ALLOWED_TOP_BAR_STYLES.has(topBarStyle)) {
+    throw new EditorError("不支持的顶栏风格预设", 400);
+  }
+
+  const cardTheme = normalizeString(input.card_theme || DEFAULT_CUSTOM_APPEARANCE.card_theme);
+  if (!ALLOWED_CARD_THEMES.has(cardTheme)) {
+    throw new EditorError("不支持的卡片主题预设", 400);
+  }
+
+  const headerOpacity = Number(input.header_opacity ?? DEFAULT_CUSTOM_APPEARANCE.header_opacity);
+  if (!Number.isFinite(headerOpacity) || headerOpacity < 0 || headerOpacity > 1) {
+    throw new EditorError("顶栏透明度必须在 0 到 1 之间", 400);
+  }
+
+  const cardOpacity = Number(input.card_opacity ?? DEFAULT_CUSTOM_APPEARANCE.card_opacity);
+  if (!Number.isFinite(cardOpacity) || cardOpacity < 0 || cardOpacity > 1) {
+    throw new EditorError("卡片透明度必须在 0 到 1 之间", 400);
+  }
+
+  const bgBlur = Number(input.bg_blur ?? DEFAULT_CUSTOM_APPEARANCE.bg_blur);
+  if (!Number.isFinite(bgBlur) || bgBlur < 0 || bgBlur > 32) {
+    throw new EditorError("模糊度必须在 0 到 32px 之间", 400);
+  }
+
+  const bgOverlay = Number(input.bg_overlay ?? DEFAULT_CUSTOM_APPEARANCE.bg_overlay);
+  if (!Number.isFinite(bgOverlay) || bgOverlay < 0 || bgOverlay > 0.8) {
+    throw new EditorError("遮罩度必须在 0% 到 80% 之间", 400);
+  }
+
+  const datetimeOffset = Number(input.datetime_offset ?? DEFAULT_CUSTOM_APPEARANCE.datetime_offset);
+  if (!Number.isFinite(datetimeOffset) || datetimeOffset < -200 || datetimeOffset > 200) {
+    throw new EditorError("日期左右偏移必须在 -200 到 200px 之间", 400);
+  }
+
+  return {
+    top_bar_style: topBarStyle,
+    card_theme: cardTheme,
+    header_opacity: Math.round(headerOpacity * 100) / 100,
+    card_opacity: Math.round(cardOpacity * 100) / 100,
+    bg_blur: Math.round(bgBlur),
+    bg_overlay: Math.round(bgOverlay * 100) / 100,
+    datetime_offset: Math.round(datetimeOffset),
+  };
+}
+
+export async function updateCustomAppearance(payload, options = {}) {
+  const data = validateCustomAppearancePayload(payload);
+
+  return mutateYamlConfig(
+    "settings.yaml",
+    (doc) => {
+      const rootMap = ensureRootMap(doc);
+      const existingCustomPair = findMapPair(rootMap, "custom");
+      let customMap;
+      if (existingCustomPair && isMap(existingCustomPair.value)) {
+        customMap = existingCustomPair.value;
+      } else {
+        customMap = new YAMLMap();
+        if (existingCustomPair) {
+          existingCustomPair.value = customMap;
+        } else {
+          rootMap.add(doc.createPair("custom", customMap));
+        }
+      }
+
+      setOrDeleteScalar(doc, customMap, "top_bar_style", data.top_bar_style);
+      setOrDeleteScalar(doc, customMap, "card_theme", data.card_theme);
+      setOrDeleteScalar(doc, customMap, "header_opacity", data.header_opacity);
+      setOrDeleteScalar(doc, customMap, "card_opacity", data.card_opacity);
+      setOrDeleteScalar(doc, customMap, "bg_blur", data.bg_blur);
+      setOrDeleteScalar(doc, customMap, "bg_overlay", data.bg_overlay);
+      setOrDeleteScalar(doc, customMap, "datetime_offset", data.datetime_offset);
+
+      return data;
+    },
+    options,
+  );
 }
 
 function validateSettingsPayload(input) {

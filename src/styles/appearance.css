@@ -1,0 +1,236 @@
+/* ==========================================================================
+   Homepage Custom Appearance Engine
+   Driven by :root CSS variables (--header-opacity, --card-opacity, --bg-blur, --bg-overlay)
+   and <html data-appearance-active="true" data-top-bar-style="..." data-card-theme="...">
+   ========================================================================== */
+
+:root {
+  --header-opacity: 0.52;
+  --card-opacity: 0.65;
+  --bg-blur: 16px;
+  --bg-overlay: 0.2;
+  --datetime-offset: 60px;
+}
+
+/* Adaptive background overlay above #background */
+#appearance-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: rgba(15, 23, 42, var(--bg-overlay));
+  transition: background-color 0.15s ease;
+}
+
+html[data-appearance-active="true"] #appearance-overlay {
+  display: block;
+}
+
+html.dark #appearance-overlay {
+  background-color: rgba(0, 0, 0, var(--bg-overlay));
+}
+
+/* ==========================================================================
+   1. Top Bar Styles (data-top-bar-style) & Balanced Widget Spacing
+   ========================================================================== */
+
+#information-widgets-right {
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+@media (min-width: 768px) {
+  #widgets-wrap {
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+  }
+
+  #information-widgets-right .information-widget-datetime {
+    margin-left: auto;
+    margin-right: auto;
+    padding-inline: 0.75rem;
+    transform: translateX(var(--datetime-offset, 60px));
+  }
+}
+
+/* 🌟 Bento Glass */
+html[data-appearance-active="true"][data-top-bar-style="bento"] #page_wrapper #information-widgets {
+  background-color: rgba(255, 255, 255, var(--header-opacity)) !important;
+  backdrop-filter: blur(var(--bg-blur)) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--bg-blur)) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  border-radius: 18px !important;
+  padding: 14px 18px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+
+html.dark[data-appearance-active="true"][data-top-bar-style="bento"] #page_wrapper #information-widgets {
+  background-color: rgba(15, 23, 42, var(--header-opacity)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.12) !important;
+}
+
+/* ⏱ Minimal Clock */
+html[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper #information-widgets {
+  background-color: rgba(255, 255, 255, var(--header-opacity)) !important;
+  backdrop-filter: blur(var(--bg-blur)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--bg-blur)) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  border-radius: 22px !important;
+  padding: 18px 22px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.dark[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper #information-widgets {
+  background-color: rgba(15, 23, 42, var(--header-opacity)) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper #widgets-wrap {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
+html[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper #information-widgets-right {
+  justify-content: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+html[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper #information-widgets-right .information-widget-datetime {
+  transform: none !important;
+}
+
+html[data-appearance-active="true"][data-top-bar-style="clock"] #page_wrapper .information-widget-datetime span {
+  font-size: 1.85rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+}
+
+/* 📊 Compact Micro Bar */
+html[data-appearance-active="true"][data-top-bar-style="compact"] #page_wrapper #information-widgets {
+  background-color: rgba(255, 255, 255, var(--header-opacity)) !important;
+  backdrop-filter: blur(var(--bg-blur)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--bg-blur)) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  border-radius: 9999px !important;
+  padding: 6px 18px !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.09) !important;
+}
+
+html.dark[data-appearance-active="true"][data-top-bar-style="compact"] #page_wrapper #information-widgets {
+  background-color: rgba(15, 23, 42, var(--header-opacity)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-appearance-active="true"][data-top-bar-style="compact"] #page_wrapper #information-widgets .widget-container {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+/* ☁️ Minimal Flat */
+html[data-appearance-active="true"][data-top-bar-style="flat"] #page_wrapper #information-widgets {
+  background-color: rgba(255, 255, 255, calc(var(--header-opacity) * 0.45)) !important;
+  backdrop-filter: blur(calc(var(--bg-blur) * 0.5)) !important;
+  -webkit-backdrop-filter: blur(calc(var(--bg-blur) * 0.5)) !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35) !important;
+  border-radius: 8px !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-appearance-active="true"][data-top-bar-style="flat"] #page_wrapper #information-widgets {
+  background-color: rgba(15, 23, 42, calc(var(--header-opacity) * 0.45)) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* ==========================================================================
+   2. Card Themes (data-card-theme)
+   High-specificity selectors ensure real-time sliders work even with custom.css
+   ========================================================================== */
+
+/* 🪟 Default Glass */
+html[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.service > div.service-card,
+html[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.bookmark a > div.flex,
+html[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(255, 255, 255, var(--card-opacity)) !important;
+  backdrop-filter: blur(var(--bg-blur)) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(var(--bg-blur)) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1) !important;
+}
+
+html.dark[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.service > div.service-card,
+html.dark[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.bookmark a > div.flex,
+html.dark[data-appearance-active="true"][data-card-theme="glass"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(15, 23, 42, var(--card-opacity)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* ⏹ Classic Solid */
+html[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.service > div.service-card,
+html[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.bookmark a > div.flex,
+html[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(248, 250, 252, var(--card-opacity)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(148, 163, 184, 0.38) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.service > div.service-card,
+html.dark[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.bookmark a > div.flex,
+html.dark[data-appearance-active="true"][data-card-theme="solid"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(30, 41, 59, var(--card-opacity)) !important;
+  border-color: rgba(100, 116, 139, 0.4) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 🫧 Ultra-Thin Transparent */
+html[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.service > div.service-card,
+html[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.bookmark a > div.flex,
+html[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(255, 255, 255, calc(var(--card-opacity) * 0.35)) !important;
+  backdrop-filter: blur(calc(var(--bg-blur) * 0.6)) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(calc(var(--bg-blur) * 0.6)) saturate(130%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.service > div.service-card,
+html.dark[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.bookmark a > div.flex,
+html.dark[data-appearance-active="true"][data-card-theme="transparent"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(15, 23, 42, calc(var(--card-opacity) * 0.38)) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 🖤 Dark Frosted */
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.service > div.service-card,
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.bookmark a > div.flex,
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.bookmark.grid a {
+  background-color: rgba(15, 23, 42, var(--card-opacity)) !important;
+  backdrop-filter: blur(var(--bg-blur)) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--bg-blur)) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38) !important;
+}
+
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.service .service-name,
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.service .service-block div,
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.bookmark .bookmark-name {
+  color: #f8fafc !important;
+}
+
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.service .service-description,
+html[data-appearance-active="true"][data-card-theme="dark"] #page_wrapper li.bookmark .bookmark-description {
+  color: #cbd5e1 !important;
+}

@@ -1,7 +1,9 @@
 import classNames from "classnames";
 import AccessLogin from "components/auth/access-login";
 import BookmarksGroup from "components/bookmarks/group";
+import EditToggle from "components/editor/edit-toggle";
 import EditorLayer from "components/editor/editor-layer";
+import TopEditConsole from "components/editor/top-edit-console";
 import ErrorBoundary from "components/errorboundry";
 import QuickLaunch from "components/quicklaunch";
 import ServicesGroup from "components/services/group";
@@ -23,6 +25,7 @@ import { SettingsContext } from "utils/contexts/settings";
 import { TabContext } from "utils/contexts/tab";
 import { ThemeContext } from "utils/contexts/theme";
 
+import { applyAppearanceToDocument } from "utils/appearance";
 import { withPageAuth } from "utils/auth";
 import { getSettings } from "utils/config/config";
 import { getDashboardData } from "utils/config/dashboard";
@@ -226,6 +229,7 @@ function Home({ initialSettings, webEditEnabled = false, webAccessPasswordEnable
     <EditorProvider
       enabled={webEditEnabled}
       webAccessPasswordEnabled={webAccessPasswordEnabled}
+      initialSettings={initialSettings}
       mutateBookmarks={mutateBookmarks}
       mutateServices={mutateServices}
       mutateHash={mutateHash}
@@ -536,7 +540,11 @@ function HomeContent({ initialSettings, services, bookmarks, widgets }) {
           </div>
         </div>
 
+        <TopEditConsole />
+
         {servicesAndBookmarksGroups}
+
+        <EditToggle />
 
         <div id="footer" className="flex flex-col mt-auto p-8 w-full">
           <div id="style" className="flex w-full justify-end">
@@ -616,7 +624,21 @@ export default function Wrapper({
     body.style.backgroundImage = "";
     body.style.backgroundColor = "";
     body.style.backgroundAttachment = "";
-  }, [backgroundImage, opacity, theme, color, effectiveSettings?.color, effectiveSettings?.font, effectiveSettings?.theme, webAuthRequired]);
+
+    if (webAuthRequired && effectiveSettings?.custom && typeof effectiveSettings.custom === "object") {
+      applyAppearanceToDocument(effectiveSettings.custom, true);
+    }
+  }, [
+    backgroundImage,
+    opacity,
+    theme,
+    color,
+    effectiveSettings?.color,
+    effectiveSettings?.font,
+    effectiveSettings?.theme,
+    effectiveSettings?.custom,
+    webAuthRequired,
+  ]);
 
   return (
     <>
@@ -629,6 +651,7 @@ export default function Wrapper({
           }}
         />
       )}
+      <div id="appearance-overlay" aria-hidden="true" />
       <div id="page_wrapper" className="relative h-full">
         <div
           id="inner_wrapper"

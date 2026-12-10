@@ -45,6 +45,7 @@ function readFileAsDataUrl(file) {
 }
 
 function SettingsModalDialog({
+  focusWallpaper = false,
   closePanel,
   saveSettings,
   isSaving,
@@ -187,7 +188,7 @@ function SettingsModalDialog({
           <DialogPanel className="w-full max-w-2xl rounded-xl bg-theme-50 dark:bg-theme-800 border border-theme-200 dark:border-theme-700 shadow-2xl overflow-hidden text-left">
             <div className="flex items-center justify-between px-5 py-4 border-b border-theme-200 dark:border-theme-700">
               <DialogTitle as="div" className="text-base font-semibold text-theme-800 dark:text-theme-100">
-                系统与外观设置 (settings.yaml)
+                {focusWallpaper ? "壁纸与外观设置 (settings.yaml)" : "系统与外观设置 (settings.yaml)"}
               </DialogTitle>
               <button
                 type="button"
@@ -605,10 +606,12 @@ export default function SettingsModal() {
     showToast,
   } = useContext(EditorContext);
 
-  if (activePanel !== "settings") return null;
+  if (activePanel !== "settings" && activePanel !== "wallpaper") return null;
 
   return (
     <SettingsModalDialog
+      key={activePanel}
+      focusWallpaper={activePanel === "wallpaper"}
       closePanel={closePanel}
       saveSettings={saveSettings}
       isSaving={isSaving}
