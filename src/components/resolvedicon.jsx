@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { useContext } from "react";
+import { EditorContext } from "utils/contexts/editor";
 import { SettingsContext } from "utils/contexts/settings";
 import { ThemeContext } from "utils/contexts/theme";
 
@@ -13,9 +14,30 @@ const iconSetURLs = {
 export default function ResolvedIcon({ icon, width = 32, height = 32, alt = "logo" }) {
   const { settings } = useContext(SettingsContext);
   const { theme } = useContext(ThemeContext);
+  const { iconCacheVersion } = useContext(EditorContext);
 
-  // direct or relative URLs
-  if (icon.startsWith("http") || icon.startsWith("/")) {
+  // direct or relative URLs (remote http(s) URLs go through the local icon cache proxy)
+  if (icon.startsWith("http://") || icon.startsWith("https://")) {
+    const versionParam = iconCacheVersion ? `&v=${iconCacheVersion}` : "";
+    const cachedSrc = `/api/editor/icon-cache?url=${encodeURIComponent(icon)}${versionParam}`;
+    return (
+      <Image
+        src={cachedSrc}
+        width={width}
+        height={height}
+        style={{
+          width,
+          height,
+          objectFit: "contain",
+          maxHeight: "100%",
+          maxWidth: "100%",
+        }}
+        alt={alt}
+      />
+    );
+  }
+
+  if (icon.startsWith("/")) {
     return (
       <Image
         src={`${icon}`}

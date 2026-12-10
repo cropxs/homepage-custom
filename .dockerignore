@@ -1,6 +1,10 @@
 **/.classpath
 **/.dockerignore
 **/.env
+**/.env.local
+**/.env*.local
+.local-config/
+*.bak
 **/.git
 **/.gitignore
 **/.project

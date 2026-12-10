@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 
-import { isAuthEnabled } from "utils/env";
+import { isAuthEnabled, isWebAccessPasswordEnabled } from "utils/env";
+import { isWebAccessAuthorized } from "utils/web-auth";
 
 export function isAllowedHost(host) {
   if (process.env.HOMEPAGE_ALLOWED_HOSTS === "*") return true;
@@ -34,6 +35,13 @@ export function secureCookie() {
 }
 
 async function authorized(req, res) {
+  if (isWebAccessPasswordEnabled()) {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!(await isWebAccessAuthorized(req))) {
+      return false;
+    }
+  }
+
   if (!isAuthEnabled()) return true;
 
   res.setHeader("Cache-Control", "private, no-store");
@@ -60,15 +68,23 @@ export function withPageAuth(getProps) {
     if (!isAllowedHost(context.req?.headers?.host)) {
       return { notFound: true };
     }
-    if (!(await authorized(context.req, context.res))) {
-      // resolvedUrl is a path supplied by Next.js, never an external destination.
-      const callbackUrl = context.resolvedUrl || "/";
-      return {
-        redirect: {
-          destination: `/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`,
-          permanent: false,
-        },
-      };
+    if (isAuthEnabled()) {
+      context.res.setHeader("Cache-Control", "private, no-store");
+      const token = await getToken({
+        req: context.req,
+        secret: process.env.NEXTAUTH_SECRET || process.env.HOMEPAGE_AUTH_SECRET,
+        secureCookie: secureCookie(),
+      });
+      if (!token) {
+        // resolvedUrl is a path supplied by Next.js, never an external destination.
+        const callbackUrl = context.resolvedUrl || "/";
+        return {
+          redirect: {
+            destination: `/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+            permanent: false,
+          },
+        };
+      }
     }
     return getProps(context);
   };

@@ -31,6 +31,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # local env files
+.env.local
 .env*.local
 
 # vercel
@@ -42,6 +43,11 @@ next-env.d.ts
 
 # homepage
 /config
+/.local-config/
+*.bak
+icons/uploaded/
+icons/cached/
+icons/wallpaper/
 
 # IDEs
 /.idea/

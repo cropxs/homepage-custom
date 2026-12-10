@@ -2,8 +2,9 @@ import { Disclosure, Transition } from "@headlessui/react";
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import List from "components/services/list";
-import { useEffect, useRef } from "react";
-import { MdKeyboardArrowDown } from "react-icons/md";
+import { useContext, useEffect, useRef } from "react";
+import { MdAdd, MdKeyboardArrowDown } from "react-icons/md";
+import { EditorContext } from "utils/contexts/editor";
 
 import { columnMap } from "../../utils/layout/columns";
 
@@ -15,8 +16,11 @@ export default function ServicesGroup({
   useEqualHeights,
   groupsInitiallyCollapsed,
   isSubgroup,
+  parentGroupPath,
 }) {
   const panel = useRef();
+  const { editMode, openAddService } = useContext(EditorContext);
+  const currentGroupPath = parentGroupPath ? [...parentGroupPath, group.name] : [group.name];
 
   useEffect(() => {
     if (layout?.initiallyCollapsed ?? groupsInitiallyCollapsed) panel.current.style.height = `0`;
@@ -39,25 +43,55 @@ export default function ServicesGroup({
       <Disclosure defaultOpen={!(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed)}>
         {({ open }) => (
           <>
-            {layout?.header !== false && (
-              <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
-                {layout?.icon && (
-                  <div className="shrink-0 mr-2 w-7 h-7 service-group-icon">
-                    <ResolvedIcon icon={layout.icon} />
-                  </div>
-                )}
-                <h2 className="flex text-theme-800 dark:text-theme-300 text-xl font-medium service-group-name">
-                  {group.name}
-                </h2>
-                <MdKeyboardArrowDown
-                  className={classNames(
-                    disableCollapse ? "hidden" : "",
-                    "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
-                    open ? "" : "rotate-180",
+            {layout?.header !== false &&
+              (editMode ? (
+                <div className="flex w-full items-center gap-1">
+                  <Disclosure.Button disabled={disableCollapse} className="flex flex-1 min-w-0 select-none items-center group">
+                    {layout?.icon && (
+                      <div className="shrink-0 mr-2 w-7 h-7 service-group-icon">
+                        <ResolvedIcon icon={layout.icon} />
+                      </div>
+                    )}
+                    <h2 className="flex text-theme-800 dark:text-theme-300 text-xl font-medium service-group-name">
+                      {group.name}
+                    </h2>
+                    <MdKeyboardArrowDown
+                      className={classNames(
+                        disableCollapse ? "hidden" : "",
+                        "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
+                        open ? "" : "rotate-180",
+                      )}
+                    />
+                  </Disclosure.Button>
+                  <button
+                    type="button"
+                    onClick={() => openAddService(currentGroupPath)}
+                    title={`在「${currentGroupPath.join(" / ")}」中新增服务`}
+                    aria-label={`在 ${group.name} 中新增服务`}
+                    className="shrink-0 p-1 rounded-md text-theme-600 dark:text-theme-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-theme-200/60 dark:hover:bg-theme-700/60 transition-colors cursor-pointer"
+                  >
+                    <MdAdd className="w-5 h-5" />
+                  </button>
+                </div>
+              ) : (
+                <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
+                  {layout?.icon && (
+                    <div className="shrink-0 mr-2 w-7 h-7 service-group-icon">
+                      <ResolvedIcon icon={layout.icon} />
+                    </div>
                   )}
-                />
-              </Disclosure.Button>
-            )}
+                  <h2 className="flex text-theme-800 dark:text-theme-300 text-xl font-medium service-group-name">
+                    {group.name}
+                  </h2>
+                  <MdKeyboardArrowDown
+                    className={classNames(
+                      disableCollapse ? "hidden" : "",
+                      "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
+                      open ? "" : "rotate-180",
+                    )}
+                  />
+                </Disclosure.Button>
+              ))}
             <Transition
               // Otherwise the transition group does display: none and cancels animation
               className="block!"
@@ -81,6 +115,7 @@ export default function ServicesGroup({
               <Disclosure.Panel className="transition-all overflow-hidden duration-300 ease-out" ref={panel} static>
                 <List
                   groupName={group.name}
+                  groupPath={currentGroupPath}
                   services={group.services}
                   layout={layout}
                   useEqualHeights={useEqualHeights}
@@ -102,6 +137,7 @@ export default function ServicesGroup({
                         useEqualHeights={useEqualHeights}
                         groupsInitiallyCollapsed={groupsInitiallyCollapsed}
                         isSubgroup
+                        parentGroupPath={currentGroupPath}
                       />
                     ))}
                   </div>

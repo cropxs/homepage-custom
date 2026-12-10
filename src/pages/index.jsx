@@ -1,5 +1,7 @@
 import classNames from "classnames";
+import AccessLogin from "components/auth/access-login";
 import BookmarksGroup from "components/bookmarks/group";
+import EditorLayer from "components/editor/editor-layer";
 import ErrorBoundary from "components/errorboundry";
 import QuickLaunch from "components/quicklaunch";
 import ServicesGroup from "components/services/group";
@@ -7,6 +9,7 @@ import Tab, { slugifyAndEncode } from "components/tab";
 import Revalidate from "components/toggles/revalidate";
 import Widget from "components/widgets/widget";
 import { useTranslation } from "next-i18next/pages";
+import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
 import dynamic from "next/dynamic";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -15,15 +18,19 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { BiError } from "react-icons/bi";
 import useSWR, { SWRConfig } from "swr";
 import { ColorContext } from "utils/contexts/color";
+import { EditorContext, EditorProvider } from "utils/contexts/editor";
 import { SettingsContext } from "utils/contexts/settings";
 import { TabContext } from "utils/contexts/tab";
 import { ThemeContext } from "utils/contexts/theme";
 
 import { withPageAuth } from "utils/auth";
+import { getSettings } from "utils/config/config";
 import { getDashboardData } from "utils/config/dashboard";
+import { getWebSessionDays, isWebAccessPasswordEnabled, isWebEditEnabled } from "utils/env";
 import useWindowFocus from "utils/hooks/window-focus";
 import normalizeLanguage from "utils/language";
 import themes from "utils/styles/themes";
+import { isWebAccessAuthorized } from "utils/web-auth";
 
 const ThemeToggle = dynamic(() => import("components/toggles/theme"), {
   ssr: false,
@@ -43,9 +50,53 @@ const Version = dynamic(() => import("components/version"), {
 
 const rightAlignedWidgets = ["weatherapi", "openweathermap", "weather", "openmeteo", "search", "datetime"];
 
-export const getServerSideProps = withPageAuth(async () => ({ props: await getDashboardData() }));
+const PUBLIC_LOGIN_SETTING_KEYS = ["theme", "color", "title", "background", "backgroundOpacity", "font", "language"];
 
-function Index({ initialSettings, fallback }) {
+export const getServerSideProps = withPageAuth(async (context) => {
+  const passwordEnabled = isWebAccessPasswordEnabled();
+  if (passwordEnabled) {
+    context.res?.setHeader?.("Cache-Control", "private, no-store");
+    const authorized = await isWebAccessAuthorized(context.req);
+    if (!authorized) {
+      let fullSettings = {};
+      try {
+        fullSettings = getSettings() || {};
+      } catch {
+        fullSettings = {};
+      }
+      const publicSettings = Object.fromEntries(
+        PUBLIC_LOGIN_SETTING_KEYS.filter((k) => Object.prototype.hasOwnProperty.call(fullSettings, k)).map((k) => [
+          k,
+          fullSettings[k],
+        ]),
+      );
+      const language = normalizeLanguage(publicSettings.language);
+      return {
+        props: {
+          webAuthRequired: true,
+          webAccessPasswordEnabled: true,
+          webEditEnabled: false,
+          sessionDays: getWebSessionDays(),
+          initialSettings: publicSettings,
+          fallback: {},
+          ...(await serverSideTranslations(language)),
+        },
+      };
+    }
+  }
+
+  return {
+    props: {
+      ...(await getDashboardData()),
+      webAuthRequired: false,
+      webAccessPasswordEnabled: passwordEnabled,
+      webEditEnabled: isWebEditEnabled(),
+      sessionDays: getWebSessionDays(),
+    },
+  };
+});
+
+function Index({ initialSettings, fallback, webEditEnabled = false, webAccessPasswordEnabled = false }) {
   const windowFocused = useWindowFocus();
   const [stale, setStale] = useState(false);
   const { data: errorsData } = useSWR("/api/validate");
@@ -135,7 +186,12 @@ function Index({ initialSettings, fallback }) {
   return (
     <SWRConfig value={{ fallback, fetcher: (resource, init) => fetch(resource, init).then((res) => res.json()) }}>
       <ErrorBoundary>
-        <Home initialSettings={initialSettings} />
+        <Home
+          initialSettings={initialSettings}
+          webEditEnabled={webEditEnabled}
+          webAccessPasswordEnabled={webAccessPasswordEnabled}
+          mutateHash={mutateHash}
+        />
       </ErrorBoundary>
     </SWRConfig>
   );
@@ -161,21 +217,41 @@ function getAllServices(services) {
   return [...services.map(getServices).flat()];
 }
 
-function Home({ initialSettings }) {
+function Home({ initialSettings, webEditEnabled = false, webAccessPasswordEnabled = false, mutateHash }) {
+  const { data: services, mutate: mutateServices } = useSWR("/api/services");
+  const { data: bookmarks, mutate: mutateBookmarks } = useSWR("/api/bookmarks");
+  const { data: widgets } = useSWR("/api/widgets");
+
+  return (
+    <EditorProvider
+      enabled={webEditEnabled}
+      webAccessPasswordEnabled={webAccessPasswordEnabled}
+      mutateBookmarks={mutateBookmarks}
+      mutateServices={mutateServices}
+      mutateHash={mutateHash}
+    >
+      <HomeContent
+        initialSettings={initialSettings}
+        services={services}
+        bookmarks={bookmarks}
+        widgets={widgets}
+      />
+    </EditorProvider>
+  );
+}
+
+function HomeContent({ initialSettings, services, bookmarks, widgets }) {
   const { i18n } = useTranslation();
   const { theme, setTheme } = useContext(ThemeContext);
   const { color, setColor } = useContext(ColorContext);
   const { settings, setSettings } = useContext(SettingsContext);
   const { activeTab, setActiveTab } = useContext(TabContext);
+  const { editMode, isModalOpen } = useContext(EditorContext);
   const { asPath } = useRouter();
 
   useEffect(() => {
     setSettings(initialSettings);
   }, [initialSettings, setSettings]);
-
-  const { data: services } = useSWR("/api/services");
-  const { data: bookmarks } = useSWR("/api/bookmarks");
-  const { data: widgets } = useSWR("/api/widgets");
 
   const servicesAndBookmarks = [...bookmarks.map((bg) => bg.bookmarks).flat(), ...getAllServices(services)].filter(
     (i) => i?.href,
@@ -202,7 +278,7 @@ function Home({ initialSettings }) {
   const quicklaunchDisabled = settings?.quicklaunch?.disabled === true;
 
   useEffect(() => {
-    if (quicklaunchDisabled) return undefined;
+    if (quicklaunchDisabled || editMode || isModalOpen) return undefined;
 
     function handleKeyDown(e) {
       if (e.target.tagName === "BODY" || e.target.id === "inner_wrapper") {
@@ -475,20 +551,32 @@ function Home({ initialSettings }) {
           </div>
         </div>
       </div>
+
+      <EditorLayer />
     </>
   );
 }
 
-export default function Wrapper({ initialSettings, fallback }) {
+export default function Wrapper({
+  initialSettings,
+  fallback,
+  webEditEnabled = false,
+  webAccessPasswordEnabled = false,
+  webAuthRequired = false,
+  sessionDays = 365,
+}) {
   const { theme } = useContext(ThemeContext);
   const { color } = useContext(ColorContext);
+  const { settings } = useContext(SettingsContext);
+  const effectiveSettings =
+    settings && Object.keys(settings).length > 0 ? { ...initialSettings, ...settings } : initialSettings;
   let backgroundImage = "";
-  let opacity = initialSettings?.backgroundOpacity ?? 0;
+  let opacity = effectiveSettings?.backgroundOpacity ?? 0;
   let backgroundBlur = false;
   let backgroundSaturate = false;
   let backgroundBrightness = false;
-  if (initialSettings?.background) {
-    const bg = initialSettings.background;
+  if (effectiveSettings?.background) {
+    const bg = effectiveSettings.background;
     if (typeof bg === "object") {
       backgroundImage = bg.image || "";
       if (bg.opacity !== undefined) {
@@ -507,12 +595,13 @@ export default function Wrapper({ initialSettings, fallback }) {
     const body = document.body;
 
     html.classList.remove("dark", "scheme-dark", "scheme-light", "font-plex", "font-plex-data");
-    if (initialSettings.font === "plex") html.classList.add("font-plex");
-    if (initialSettings.font === "plexData") html.classList.add("font-plex-data");
-    html.classList.toggle("dark", theme === "dark");
-    html.classList.add(theme === "dark" ? "scheme-dark" : "scheme-light");
+    if (effectiveSettings?.font === "plex") html.classList.add("font-plex");
+    if (effectiveSettings?.font === "plexData") html.classList.add("font-plex-data");
+    const activeTheme = webAuthRequired ? effectiveSettings?.theme || theme || "dark" : theme;
+    html.classList.toggle("dark", activeTheme === "dark");
+    html.classList.add(activeTheme === "dark" ? "scheme-dark" : "scheme-light");
 
-    const desiredThemeClass = `theme-${color || initialSettings.color || "slate"}`;
+    const desiredThemeClass = `theme-${color || effectiveSettings?.color || "slate"}`;
     const themeClassesToRemove = Array.from(html.classList).filter(
       (cls) => cls.startsWith("theme-") && cls !== desiredThemeClass,
     );
@@ -527,7 +616,7 @@ export default function Wrapper({ initialSettings, fallback }) {
     body.style.backgroundImage = "";
     body.style.backgroundColor = "";
     body.style.backgroundAttachment = "";
-  }, [backgroundImage, opacity, theme, color, initialSettings.color, initialSettings.font]);
+  }, [backgroundImage, opacity, theme, color, effectiveSettings?.color, effectiveSettings?.font, effectiveSettings?.theme, webAuthRequired]);
 
   return (
     <>
@@ -547,12 +636,21 @@ export default function Wrapper({ initialSettings, fallback }) {
           className={classNames(
             "w-full h-full overflow-auto",
             backgroundBlur &&
-              `backdrop-blur${initialSettings.background.blur?.length ? `-${initialSettings.background.blur}` : ""}`,
-            backgroundSaturate && `backdrop-saturate-${initialSettings.background.saturate}`,
-            backgroundBrightness && `backdrop-brightness-${initialSettings.background.brightness}`,
+              `backdrop-blur${effectiveSettings.background.blur?.length ? `-${effectiveSettings.background.blur}` : ""}`,
+            backgroundSaturate && `backdrop-saturate-${effectiveSettings.background.saturate}`,
+            backgroundBrightness && `backdrop-brightness-${effectiveSettings.background.brightness}`,
           )}
         >
-          <Index initialSettings={initialSettings} fallback={fallback} />
+          {webAuthRequired ? (
+            <AccessLogin initialSettings={effectiveSettings} sessionDays={sessionDays} />
+          ) : (
+            <Index
+              initialSettings={initialSettings}
+              fallback={fallback}
+              webEditEnabled={webEditEnabled}
+              webAccessPasswordEnabled={webAccessPasswordEnabled}
+            />
+          )}
         </div>
       </div>
     </>

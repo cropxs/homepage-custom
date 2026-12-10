@@ -1,6 +1,8 @@
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import { useContext, useState } from "react";
+import { MdArrowBack, MdArrowForward, MdDeleteOutline, MdEdit } from "react-icons/md";
+import { EditorContext } from "utils/contexts/editor";
 import { SettingsContext } from "utils/contexts/settings";
 import Docker from "widgets/docker/component";
 import Kubernetes from "widgets/kubernetes/component";
@@ -13,9 +15,24 @@ import SiteMonitor from "./site-monitor";
 import Status from "./status";
 import Widget from "./widget";
 
-export default function Item({ service, groupName, useEqualHeights }) {
+export default function Item({ service, groupName, groupPath, totalItems, useEqualHeights }) {
   const hasLink = service.href && service.href !== "#";
   const { settings } = useContext(SettingsContext);
+  const {
+    editMode,
+    isLoadingConfig,
+    findEditableService,
+    openEditService,
+    openDeleteService,
+    dragItem,
+    setDragItem,
+    reorderCard,
+  } = useContext(EditorContext);
+  const resolvedGroupPath = Array.isArray(groupPath) && groupPath.length > 0 ? groupPath : [groupName];
+  const editableService = editMode ? findEditableService(resolvedGroupPath, service) : null;
+  const canEditService = Boolean(editMode && editableService);
+  const isReadOnlyDiscovered = Boolean(editMode && !isLoadingConfig && !editableService);
+  const [isDragOver, setIsDragOver] = useState(false);
   const showStats = service.showStats === false ? false : settings.showStats;
   const statusStyle = service.statusStyle !== undefined ? service.statusStyle : settings.statusStyle;
   const cardStyle =
@@ -24,6 +41,60 @@ export default function Item({ service, groupName, useEqualHeights }) {
       : "shadow-md shadow-theme-900/10 dark:shadow-theme-900/20";
   const [statsOpen, setStatsOpen] = useState(service.showStats);
   const [statsClosing, setStatsClosing] = useState(false);
+
+  const handleLinkClick = (e) => {
+    if (canEditService) {
+      e.preventDefault();
+      openEditService(resolvedGroupPath, service);
+    }
+  };
+
+  const handleMove = (delta) => {
+    if (!editableService) return;
+    const nextIdx = editableService.itemIndex + delta;
+    if (nextIdx < 0) return;
+    reorderCard("services", {
+      sourceGroupPath: editableService.groupPath,
+      targetGroupPath: editableService.groupPath,
+      fromIndex: editableService.itemIndex,
+      toIndex: nextIdx,
+      itemName: editableService.name,
+    });
+  };
+
+  const handleDragStart = (e) => {
+    if (!canEditService || !editableService) return;
+    e.dataTransfer.effectAllowed = "move";
+    setDragItem({
+      kind: "services",
+      sourceGroupPath: editableService.groupPath,
+      fromIndex: editableService.itemIndex,
+      itemName: editableService.name,
+    });
+  };
+
+  const handleDragOver = (e) => {
+    if (!canEditService || dragItem?.kind !== "services") return;
+    e.preventDefault();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDrop = (e) => {
+    if (!canEditService || !editableService || dragItem?.kind !== "services") return;
+    e.preventDefault();
+    setIsDragOver(false);
+    const sameGroup =
+      dragItem.sourceGroupPath?.length === editableService.groupPath.length &&
+      dragItem.sourceGroupPath.every((s, i) => s === editableService.groupPath[i]);
+    if (sameGroup && dragItem.fromIndex === editableService.itemIndex) return;
+    reorderCard("services", {
+      sourceGroupPath: dragItem.sourceGroupPath,
+      targetGroupPath: editableService.groupPath,
+      fromIndex: dragItem.fromIndex,
+      toIndex: editableService.itemIndex,
+      itemName: dragItem.itemName,
+    });
+  };
 
   // set stats to closed after 300ms
   const closeStats = () => {
@@ -37,13 +108,29 @@ export default function Item({ service, groupName, useEqualHeights }) {
   };
 
   return (
-    <li key={service.name} id={service.id} className="service" data-name={service.name || ""}>
+    <li
+      key={service.name}
+      id={service.id}
+      draggable={canEditService}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragLeave={() => setIsDragOver(false)}
+      onDragEnd={() => {
+        setIsDragOver(false);
+        setDragItem(null);
+      }}
+      onDrop={handleDrop}
+      className="service"
+      data-name={service.name || ""}
+    >
       <div
         className={classNames(
           settings.cardBlur !== undefined && `backdrop-blur${settings.cardBlur.length ? "-" : ""}${settings.cardBlur}`,
           useEqualHeights && "h-[calc(100%-0.5rem)]",
           cardStyle,
           "transition-all mb-2 p-1 rounded-md font-medium text-theme-700 dark:text-theme-200 dark:hover:text-theme-300 bg-theme-100/20 hover:bg-theme-300/20 dark:bg-white/5 dark:hover:bg-white/10 relative overflow-clip service-card",
+          canEditService && "ring-1 ring-sky-500/40 hover:ring-sky-500 cursor-grab",
+          isDragOver && "ring-2 ring-sky-500 scale-[1.01]",
         )}
       >
         <div className="flex select-none z-0 service-title">
@@ -53,6 +140,7 @@ export default function Item({ service, groupName, useEqualHeights }) {
                 href={service.href}
                 target={service.target ?? settings.target ?? "_blank"}
                 rel="noreferrer"
+                onClick={handleLinkClick}
                 className="shrink-0 flex items-center justify-center w-12 service-icon z-10"
                 aria-label={service.icon}
               >
@@ -69,6 +157,7 @@ export default function Item({ service, groupName, useEqualHeights }) {
               href={service.href}
               target={service.target ?? settings.target ?? "_blank"}
               rel="noreferrer"
+              onClick={handleLinkClick}
               className="flex-1 flex items-center justify-between rounded-r-md service-title-text"
             >
               <div className="flex-1 px-2 py-2 text-sm text-left z-10 service-name">
@@ -86,6 +175,70 @@ export default function Item({ service, groupName, useEqualHeights }) {
                   {service.description}
                 </p>
               </div>
+            </div>
+          )}
+
+          {canEditService && (
+            <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={editableService.itemIndex <= 0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMove(-1);
+                }}
+                title="前移"
+                aria-label={`前移服务 ${service.name}`}
+                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
+              >
+                <MdArrowBack className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                disabled={typeof totalItems === "number" && editableService.itemIndex >= totalItems - 1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMove(1);
+                }}
+                title="后移"
+                aria-label={`后移服务 ${service.name}`}
+                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-600 dark:text-theme-300 hover:text-sky-600 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer disabled:opacity-30"
+              >
+                <MdArrowForward className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditService(resolvedGroupPath, service);
+                }}
+                title={`编辑服务「${service.name}」`}
+                aria-label={`编辑服务 ${service.name}`}
+                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-sky-600 dark:hover:text-sky-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
+              >
+                <MdEdit className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDeleteService(resolvedGroupPath, service);
+                }}
+                title={`删除服务「${service.name}」`}
+                aria-label={`删除服务 ${service.name}`}
+                className="p-1 rounded-md bg-white/95 dark:bg-theme-800/95 text-theme-700 dark:text-theme-200 hover:text-rose-600 dark:hover:text-rose-400 border border-theme-300/80 dark:border-theme-600/80 shadow-xs transition-colors cursor-pointer"
+              >
+                <MdDeleteOutline className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {isReadOnlyDiscovered && (
+            <div
+              title="此服务由 Docker / Kubernetes 自动发现，不在 services.yaml 中"
+              className="absolute top-1.5 right-1.5 z-20 px-1.5 py-0.5 rounded text-[10px] font-medium bg-theme-200/90 dark:bg-theme-700/90 text-theme-600 dark:text-theme-300"
+            >
+              自动发现
             </div>
           )}
 

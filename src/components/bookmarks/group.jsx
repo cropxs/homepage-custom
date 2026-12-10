@@ -3,8 +3,9 @@ import classNames from "classnames";
 import List from "components/bookmarks/list";
 import ErrorBoundary from "components/errorboundry";
 import ResolvedIcon from "components/resolvedicon";
-import { useEffect, useRef } from "react";
-import { MdKeyboardArrowDown } from "react-icons/md";
+import { useContext, useEffect, useRef } from "react";
+import { MdAdd, MdKeyboardArrowDown } from "react-icons/md";
+import { EditorContext } from "utils/contexts/editor";
 
 export default function BookmarksGroup({
   bookmarks,
@@ -15,6 +16,7 @@ export default function BookmarksGroup({
   maxGroupColumns,
 }) {
   const panel = useRef();
+  const { editMode, openAddBookmark } = useContext(EditorContext);
 
   useEffect(() => {
     if (layout?.initiallyCollapsed ?? groupsInitiallyCollapsed) panel.current.style.height = `0`;
@@ -35,25 +37,55 @@ export default function BookmarksGroup({
       <Disclosure defaultOpen={!(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed)}>
         {({ open }) => (
           <>
-            {layout?.header !== false && (
-              <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
-                {layout?.icon && (
-                  <div className="shrink-0 mr-2 w-7 h-7 bookmark-group-icon">
-                    <ResolvedIcon icon={layout.icon} />
-                  </div>
-                )}
-                <h2 className="text-theme-800 dark:text-theme-300 text-xl font-medium bookmark-group-name">
-                  {bookmarks.name}
-                </h2>
-                <MdKeyboardArrowDown
-                  className={classNames(
-                    disableCollapse ? "hidden" : "",
-                    "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
-                    open ? "" : "rotate-180",
+            {layout?.header !== false &&
+              (editMode ? (
+                <div className="flex w-full items-center gap-1">
+                  <Disclosure.Button disabled={disableCollapse} className="flex flex-1 min-w-0 select-none items-center group">
+                    {layout?.icon && (
+                      <div className="shrink-0 mr-2 w-7 h-7 bookmark-group-icon">
+                        <ResolvedIcon icon={layout.icon} />
+                      </div>
+                    )}
+                    <h2 className="text-theme-800 dark:text-theme-300 text-xl font-medium bookmark-group-name">
+                      {bookmarks.name}
+                    </h2>
+                    <MdKeyboardArrowDown
+                      className={classNames(
+                        disableCollapse ? "hidden" : "",
+                        "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
+                        open ? "" : "rotate-180",
+                      )}
+                    />
+                  </Disclosure.Button>
+                  <button
+                    type="button"
+                    onClick={() => openAddBookmark(bookmarks.name)}
+                    title={`在「${bookmarks.name}」中新增书签`}
+                    aria-label={`在 ${bookmarks.name} 中新增书签`}
+                    className="shrink-0 p-1 rounded-md text-theme-600 dark:text-theme-300 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-theme-200/60 dark:hover:bg-theme-700/60 transition-colors cursor-pointer"
+                  >
+                    <MdAdd className="w-5 h-5" />
+                  </button>
+                </div>
+              ) : (
+                <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
+                  {layout?.icon && (
+                    <div className="shrink-0 mr-2 w-7 h-7 bookmark-group-icon">
+                      <ResolvedIcon icon={layout.icon} />
+                    </div>
                   )}
-                />
-              </Disclosure.Button>
-            )}
+                  <h2 className="text-theme-800 dark:text-theme-300 text-xl font-medium bookmark-group-name">
+                    {bookmarks.name}
+                  </h2>
+                  <MdKeyboardArrowDown
+                    className={classNames(
+                      disableCollapse ? "hidden" : "",
+                      "transition-all opacity-0 group-hover:opacity-100 ml-auto text-theme-800 dark:text-theme-300 text-xl",
+                      open ? "" : "rotate-180",
+                    )}
+                  />
+                </Disclosure.Button>
+              ))}
             <Transition
               // Otherwise the transition group does display: none and cancels animation
               className="block!"
@@ -73,7 +105,12 @@ export default function BookmarksGroup({
             >
               <Disclosure.Panel className="transition-all overflow-hidden duration-300 ease-out" ref={panel} static>
                 <ErrorBoundary>
-                  <List bookmarks={bookmarks.bookmarks} layout={layout} bookmarksStyle={bookmarksStyle} />
+                  <List
+                    groupName={bookmarks.name}
+                    bookmarks={bookmarks.bookmarks}
+                    layout={layout}
+                    bookmarksStyle={bookmarksStyle}
+                  />
                 </ErrorBoundary>
               </Disclosure.Panel>
             </Transition>

@@ -46,7 +46,8 @@
     "urbackup-server-api": "^0.92.2",
     "winston": "^3.19.0",
     "ws": "^8.23.0",
-    "xml-js": "^1.6.11"
+    "xml-js": "^1.6.11",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",

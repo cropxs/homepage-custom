@@ -21,9 +21,11 @@ function renderWithContexts(ui, { settings = {}, theme = "dark" } = {}) {
 }
 
 describe("components/resolvedicon", () => {
-  it("renders direct URL icons via next/image", () => {
+  it("routes remote HTTP(S) URL icons through the local icon cache proxy", () => {
     renderWithContexts(<ResolvedIcon icon="http://example.com/x.png" alt="x" />);
-    expect(screen.getByTestId("next-image").getAttribute("data-src")).toBe("http://example.com/x.png");
+    expect(screen.getByTestId("next-image").getAttribute("data-src")).toBe(
+      "/api/editor/icon-cache?url=http%3A%2F%2Fexample.com%2Fx.png",
+    );
   });
 
   it("renders relative URL icons via next/image", () => {
