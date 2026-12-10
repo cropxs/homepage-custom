@@ -23,14 +23,33 @@ export default function DateTime({ options }) {
   const dateLocale = locale ?? i18n.language;
   const currentTime = useCurrentTime(1000);
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(dateLocale, { ...format }), [dateLocale, format]);
+  const hasYearDate = Boolean(format?.dateStyle || format?.year);
+  const mobileDateFormatter = useMemo(() => {
+    if (!hasYearDate) return null;
+    const mobileOptions = { month: "long", day: "numeric" };
+    if (format?.timeZone) {
+      mobileOptions.timeZone = format.timeZone;
+    }
+    return new Intl.DateTimeFormat(dateLocale, mobileOptions);
+  }, [dateLocale, format, hasYearDate]);
+
   const date = currentTime === null ? "" : dateFormatter.format(new Date(currentTime));
+  const mobileDate =
+    currentTime === null || !mobileDateFormatter ? "" : mobileDateFormatter.format(new Date(currentTime));
 
   return (
     <Container options={options} additionalClassNames="information-widget-datetime">
       <Raw>
         <div className="flex flex-row items-center grow justify-end">
           <span className={`text-theme-800 dark:text-theme-200 tabular-nums ${textSizes[textSize || "lg"]}`}>
-            {date}
+            {hasYearDate ? (
+              <>
+                <span className="hidden md:inline">{date}</span>
+                <span className="inline md:hidden">{mobileDate}</span>
+              </>
+            ) : (
+              date
+            )}
           </span>
         </div>
       </Raw>

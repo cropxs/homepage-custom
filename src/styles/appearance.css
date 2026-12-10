@@ -40,6 +40,56 @@ html.dark #appearance-overlay {
   gap: 0.75rem 1rem;
 }
 
+/* Mobile-only (<768px): hide top hardware monitors, compact header, center & bold date */
+@media (max-width: 767px) {
+  #page_wrapper #widgets-wrap > .widget-container:has(.information-widget-resource),
+  #page_wrapper #widgets-wrap .information-widget-resource {
+    display: none !important;
+  }
+
+  #page_wrapper #information-widgets-right {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    gap: 12px !important;
+  }
+
+  #page_wrapper #information-widgets-right .information-widget-datetime {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+  }
+
+  #page_wrapper .information-widget-datetime > div,
+  #page_wrapper .information-widget-datetime .flex {
+    justify-content: center !important;
+    width: 100% !important;
+  }
+
+  #page_wrapper .information-widget-datetime span {
+    font-size: 1.5rem !important;
+    line-height: 1.15 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-align: center !important;
+  }
+
+  #page_wrapper #information-widgets-right .information-widget-search {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #page_wrapper #information-widgets-right .information-widget-search > div {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+}
+
 @media (min-width: 768px) {
   #widgets-wrap {
     align-items: center;
@@ -152,6 +202,14 @@ html[data-appearance-active="true"][data-top-bar-style="flat"] #page_wrapper #in
 html.dark[data-appearance-active="true"][data-top-bar-style="flat"] #page_wrapper #information-widgets {
   background-color: rgba(15, 23, 42, calc(var(--header-opacity) * 0.45)) !important;
   border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Mobile-only (<768px): compact height & prevent compact 9999px pill radius from turning tall header into an oval */
+@media (max-width: 767px) {
+  html[data-appearance-active="true"][data-top-bar-style] #page_wrapper #information-widgets {
+    border-radius: 16px !important;
+    padding: 12px 14px !important;
+  }
 }
 
 /* ==========================================================================
