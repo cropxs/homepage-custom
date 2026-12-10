@@ -24,7 +24,7 @@
         "signout": "Вихід",
         "loginRequired": "Login Required",
         "loginDescription": "Login to view your dashboard.",
-        "signIn": "Sign in",
+        "signIn": "Вхід",
         "password": "Password",
         "loginVia": "Login via {{provider}}",
         "redirecting": "Redirecting to {{provider}}",
@@ -492,7 +492,8 @@
         "version": "Версія",
         "status": "Стан",
         "up": "Онлайн",
-        "down": "Офлайн"
+        "down": "Офлайн",
+        "latency": "Latency"
     },
     "miniflux": {
         "read": "Прочитано",
